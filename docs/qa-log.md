@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-11-29 — whitespace-only deck title ships a blank title slide
+
+- Baseline: `make test` 168 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 170 backend + 53 harness
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: a `deck_title` of only spaces is truthy, so `deck_title or "Course Presentation"` kept it and the title slide rendered `"   "`. The filename already fell back to the default, so one request disagreed with itself. Repro: `curl -s -X POST localhost:8021/api/v1/generate -H 'Content-Type: application/json' -d '{"syllabus_text":"1. Photosynthesis","deck_title":"   "}'`, then read `Presentation(content).slides[0].shapes[0].text_frame.text` -> `"   "`.
+- Fixed: `Pipeline.generate` strips the title before it is used or returned, so the documented default applies. Added 2 tests; both fail before the fix.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Frontend build was not re-run after the fix; no frontend file changed.
+
 ## 2026-11-25 — sources slide silently drops the sources it cannot fit
 
 - Baseline: `make test` 163 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 165 backend + 53 harness

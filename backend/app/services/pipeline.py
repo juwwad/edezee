@@ -74,6 +74,11 @@ class Pipeline:
         started = time.perf_counter()
         request_id = uuid.uuid4().hex[:12]
 
+        # A whitespace-only title is an empty title. `deck_title or default`
+        # alone treated "   " as a real title, so the deck shipped a blank title
+        # slide while the filename already fell back to the default.
+        deck_title = deck_title.strip()
+
         topics = parse_topics(syllabus_text, max_topics=self._settings.max_topics)
         if not topics:
             raise PipelineError(
