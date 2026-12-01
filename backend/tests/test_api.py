@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+from io import BytesIO
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pptx import Presentation
 
 from app.main import create_app
 from app.services.llm import LLMService
@@ -93,6 +95,18 @@ def test_accented_deck_title_produces_an_ascii_filename(client):
     assert response.status_code == 200
     disposition = response.headers["content-disposition"]
     assert disposition.isascii(), disposition
+
+
+def test_whitespace_only_deck_title_renders_the_default_title(client):
+    """The optional title defaults to "Course Presentation"; spaces are empty."""
+
+    response = client.post(
+        "/api/v1/generate",
+        json={"syllabus_text": "1. Topic 1\n2. Topic 2", "deck_title": "   "},
+    )
+    assert response.status_code == 200
+    deck = Presentation(BytesIO(response.content))
+    assert deck.slides[0].shapes[0].text_frame.text == "Course Presentation"
 
 
 def test_generate_plan_returns_structured_json(client):

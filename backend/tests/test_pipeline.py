@@ -57,6 +57,17 @@ async def test_happy_path_three_topics():
 
 
 @pytest.mark.asyncio
+async def test_whitespace_only_deck_title_falls_back_to_the_default():
+    """A title of spaces is an empty title, not a blank title slide."""
+
+    pipeline = build_pipeline([llm_response(content_for("Topic 1"))])
+    title, _, _ = await pipeline.generate(
+        "1. Topic 1", depth=Depth.HIGH_LEVEL, deck_title="   "
+    )
+    assert title == "Course Presentation"
+
+
+@pytest.mark.asyncio
 async def test_empty_input_raises_pipeline_error():
     pipeline = build_pipeline([llm_response(content_for("x"))])
     with pytest.raises(PipelineError):
