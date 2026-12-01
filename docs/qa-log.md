@@ -2,13 +2,13 @@
 
 Newest entry first. One entry per daily run.
 
-## 2026-11-30 — sources slide says research was not used when research left no URLs
+## 2026-11-29 — whitespace-only deck title ships a blank title slide
 
-- Baseline: `make test` 168 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK (first `next build` in this session stops on the Next.js agent security nudge, retry completes); after the fix 170 backend + 53 harness
+- Baseline: `make test` 168 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 170 backend + 53 harness
 - QA: 9 checks run, 9 passed, 0 failed
-- Found: `_add_sources_slide` decided provenance from `slide.sources`, not `slide.grounding`, so a `research` slide with no URLs printed "Web research was not used for this deck." (issue #44). Reachable because `ResearchBundle.ok` is true when snippets exist and the search answer can carry no result URLs. Repro: build one `Grounding.RESEARCH` slide with `sources=[]` and read the last slide's body.
-- Fixed: the no-URL branch now checks grounding and says research was used with no URLs recorded; the "not used" wording is kept only when no slide is research-grounded. Added 2 tests; the new one fails on `main`.
-- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`.
+- Found: a `deck_title` of only spaces is truthy, so `deck_title or "Course Presentation"` kept it and the title slide rendered `"   "`. The filename already fell back to the default, so one request disagreed with itself. Repro: `curl -s -X POST localhost:8021/api/v1/generate -H 'Content-Type: application/json' -d '{"syllabus_text":"1. Photosynthesis","deck_title":"   "}'`, then read `Presentation(content).slides[0].shapes[0].text_frame.text` -> `"   "`.
+- Fixed: `Pipeline.generate` strips the title before it is used or returned, so the documented default applies. Added 2 tests; both fail before the fix.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Frontend build was not re-run after the fix; no frontend file changed.
 
 ## 2026-11-25 — sources slide silently drops the sources it cannot fit
 
