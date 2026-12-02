@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-02 — a live eval run overwrites the tracked offline artifact
+
+- Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 170 backend + 56 harness
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: `run_eval.py` defaulted `--out` to `eval_results.json` in both modes, so the live command in `docs/runbook.md` (`python evaluation/run_eval.py --mode live`) replaced the tracked offline artifact with model-dependent numbers. Repro: run it, then `git status` shows `evaluation/results/eval_results.json` modified with `"mode": "live"`, while `docs/evaluation.md` maps that file to `make mock-eval`.
+- Fixed: `--out` defaults to `default_output_path(mode)`, so live writes `eval_results_live.json` and mock keeps `eval_results.json`. Added 3 tests (they cannot import the helper before the fix); a live run now leaves the mock artifact byte-identical.
+- Could not verify: `make eval` against a real model and `make baseline` — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. The live harness ran against the demo server on :8021 instead (10/10 executed, 2 skipped by design).
+
 ## 2026-11-29 — whitespace-only deck title ships a blank title slide
 
 - Baseline: `make test` 168 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 170 backend + 53 harness
