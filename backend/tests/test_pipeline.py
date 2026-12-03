@@ -6,10 +6,12 @@ still produce a placeholder slide, and the diagnostics must account for it.
 
 from __future__ import annotations
 
+import io
 import json
 
 import httpx
 import pytest
+from pptx import Presentation
 
 from app.models import Depth, Grounding, Slide
 from app.services.llm import LLMService
@@ -65,6 +67,32 @@ async def test_whitespace_only_deck_title_falls_back_to_the_default():
         "1. Topic 1", depth=Depth.HIGH_LEVEL, deck_title="   "
     )
     assert title == "Course Presentation"
+
+
+@pytest.mark.asyncio
+async def test_blank_model_title_falls_back_to_the_topic():
+    """A whitespace-only `slide_title` must not ship a blank-titled slide.
+
+    `SlideContent` strips the title, so "   " validates as an empty string. The
+    content slide then had an empty title box, the topic name disappeared from
+    the deck, and diagnostics still reported zero degraded slides.
+    """
+
+    blank = {
+        "slide_title": "   ",
+        "bullet_points": ["Chlorophyll absorbs light energy.", "The Calvin cycle fixes carbon."],
+        "speaker_notes": "Ask what plants need from sunlight before naming the two stages.",
+    }
+    pipeline = build_pipeline([llm_response(blank)])
+    _, slides, diag = await pipeline.generate("1. Photosynthesis", depth=Depth.HIGH_LEVEL)
+
+    assert slides[0].slide_title == "Photosynthesis"
+    assert slides[0].degraded is False
+    assert diag.degraded_slides == 0
+
+    deck = Presentation(io.BytesIO(build_presentation(slides, deck_title="Deck")))
+    content_slide = deck.slides[1]
+    assert content_slide.shapes[0].text_frame.text.strip() == "Photosynthesis"
 
 
 @pytest.mark.asyncio

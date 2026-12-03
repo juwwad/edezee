@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-03 — a whitespace-only slide title ships a blank-titled content slide
+
+- Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js security nudge); after the fix 171 backend + 53 harness
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: `SlideContent` strips `slide_title` after `min_length=1` has already passed, so a model reply of `"slide_title": "   "` validates as `""`; the content slide shipped an empty title box and the topic name was missing from the deck, while diagnostics reported 0 degraded. Repro: scripted transport returning `{"slide_title": "   ", "bullet_points": ["..."], "speaker_notes": "..."}` through `Pipeline.generate("1. Photosynthesis")` gives `slides[0].slide_title == ''`, and `build_presentation` slide 2's title text is `''`.
+- Fixed: the assembled slide falls back to the topic when the model's title is blank, so good bullets are kept. Added 1 test; it fails on `main` (`assert '' == 'Photosynthesis'`).
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Open PRs #48 (sources wording) and #49 (`--out` default) touch neither `pipeline.py` nor this defect.
+
 ## 2026-11-29 — whitespace-only deck title ships a blank title slide
 
 - Baseline: `make test` 168 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 170 backend + 53 harness
