@@ -206,7 +206,13 @@ class Pipeline:
             Slide(
                 topic=result.topic,
                 slide_number=index,
-                slide_title=result.content.slide_title,
+                # A model can return a whitespace-only `slide_title`; the schema
+                # accepts it and the stripped value is empty, so the content
+                # slide shipped with a blank title box and the topic name was
+                # lost from the deck while the run still reported 0 degraded.
+                # The topic is the natural title, and rejecting the draft would
+                # throw away good bullets over a cosmetic field.
+                slide_title=result.content.slide_title or result.topic,
                 bullet_points=result.content.bullet_points,
                 speaker_notes=result.content.speaker_notes,
                 grounding=result.grounding,
