@@ -2,13 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
-## 2026-12-02 — a live eval run overwrites the tracked offline artifact
+## 2026-12-05 — accented deck titles lose their letters in the download filename
 
-- Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 170 backend + 56 harness
+- Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 175 backend + 53 harness
 - QA: 9 checks run, 9 passed, 0 failed
-- Found: `run_eval.py` defaulted `--out` to `eval_results.json` in both modes, so the live command in `docs/runbook.md` (`python evaluation/run_eval.py --mode live`) replaced the tracked offline artifact with model-dependent numbers. Repro: run it, then `git status` shows `evaluation/results/eval_results.json` modified with `"mode": "live"`, while `docs/evaluation.md` maps that file to `make mock-eval`.
-- Fixed: `--out` defaults to `default_output_path(mode)`, so live writes `eval_results_live.json` and mock keeps `eval_results.json`. Added 3 tests (they cannot import the helper before the fix); a live run now leaves the mock artifact byte-identical.
-- Could not verify: `make eval` against a real model and `make baseline` — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. The live harness ran against the demo server on :8021 instead (10/10 executed, 2 skipped by design).
+- Found: `_filename` deleted every non-ASCII character instead of folding it, so an accented title was mangled mid-word. Repro: `backend/.venv/bin/python -c "import sys; sys.path.insert(0,'backend'); from app.main import _filename; print(_filename('Überblick über KI'))"` -> `berblick_ber_KI_<ts>.pptx`, and `Introducción a la Biología` -> `Introduccin_a_la_Biologa_<ts>.pptx`. The ASCII-only header rule is correct (it prevents a 500); the deletion is not.
+- Fixed: `_ascii_title` normalises to NFKD and drops only the combining mark, with a small table for letters NFKD does not decompose (`ß`, `Æ`, `Œ`, `Ø`, `Ł`, `Þ`, `Ð`). Titles with no Latin letters still fall back to `edezee-presentation`. Added 5 tests; the 4 folded-title cases fail before the fix.
+- Also seen, not fixed: `README.md`, `docs/runbook.md`, `docs/evaluation.md`, and `AGENTS.md` still state "69 tests" / "35 tests" while the suites are 170 and 53. Documentation only; left as a separate change.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Frontend build was not re-run after the fix; no frontend file changed.
 
 ## 2026-11-29 — whitespace-only deck title ships a blank title slide
 

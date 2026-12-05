@@ -287,3 +287,34 @@ def test_sources_slide_does_not_claim_omission_when_nothing_was_dropped():
     body = _sources_body(_researched_slides(1))
     assert "not shown" not in body
     assert "Review before teaching" in body
+
+
+def _slide_with_grounding(grounding: Grounding, sources: list[str] | None = None) -> Slide:
+    return Slide(
+        topic="Photosynthesis",
+        slide_number=1,
+        slide_title="Photosynthesis",
+        bullet_points=["A point."],
+        grounding=grounding,
+        sources=sources or [],
+    )
+
+
+def test_sources_slide_reports_research_when_no_urls_were_recorded():
+    """Research with no result links is still research.
+
+    The search provider can return an answer with snippets but no result URLs,
+    so the slide is tagged `research` while `sources` is empty. The sources
+    slide used to read only the URL list and claim research was not used.
+    """
+
+    body = _sources_body([_slide_with_grounding(Grounding.RESEARCH)])
+    assert "Web research was not used" not in body
+    assert "no source URLs were recorded" in body
+    assert "Review before teaching" in body
+
+
+def test_sources_slide_says_research_was_not_used_when_no_slide_was_researched():
+    body = _sources_body([_slide_with_grounding(Grounding.MODEL_KNOWLEDGE)])
+    assert "Web research was not used for this deck." in body
+    assert "Review before teaching" in body
