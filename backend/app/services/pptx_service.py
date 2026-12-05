@@ -143,8 +143,33 @@ def _fit_body_size(bullets: list[str]) -> float:
     return 28.0
 
 
-def _add_sources_slide(presentation: Presentation, slides: list[Slide]) -> None:
+def _sources_listing(slides: list[Slide]) -> list[str]:
+    """Name the sources behind each slide, or explain why none are listed."""
+
     grounded = [slide for slide in slides if slide.sources]
+    if grounded:
+        listing: list[str] = []
+        for content_slide in grounded:
+            listing.append(f"{content_slide.slide_title}:")
+            for source in content_slide.sources[:3]:
+                listing.append(f"    {source}")
+        return listing
+
+    # Grounding, not the URL list, decides whether research was used: the
+    # search provider can return an answer with no result links, leaving a
+    # slide tagged `research` with an empty `sources` list.
+    if any(slide.grounding is Grounding.RESEARCH for slide in slides):
+        return [
+            "Web research was used for this deck, but no source URLs were recorded.",
+            "Slide content reflects researched answers that carried no links.",
+        ]
+    return [
+        "Web research was not used for this deck.",
+        "Slide content reflects the drafting model's general knowledge.",
+    ]
+
+
+def _add_sources_slide(presentation: Presentation, slides: list[Slide]) -> None:
     slide = presentation.slides.add_slide(_blank_layout(presentation))
 
     title_box = slide.shapes.add_textbox(Inches(0.7), Inches(0.45), Inches(11.9), Inches(0.9))
@@ -154,15 +179,7 @@ def _add_sources_slide(presentation: Presentation, slides: list[Slide]) -> None:
     frame = body_box.text_frame
     frame.word_wrap = True
 
-    listing: list[str] = []
-    if grounded:
-        for content_slide in grounded:
-            listing.append(f"{content_slide.slide_title}:")
-            for source in content_slide.sources[:3]:
-                listing.append(f"    {source}")
-    else:
-        listing.append("Web research was not used for this deck.")
-        listing.append("Slide content reflects the drafting model's general knowledge.")
+    listing = _sources_listing(slides)
 
     # The slide is a fixed size, so the source listing is capped. The review
     # disclaimer is not part of that budget: it is the one warning the deck must

@@ -2,13 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
-## 2026-12-03 — a whitespace-only slide title ships a blank-titled content slide
+## 2026-12-05 — accented deck titles lose their letters in the download filename
 
-- Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js security nudge); after the fix 171 backend + 53 harness
+- Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 175 backend + 53 harness
 - QA: 9 checks run, 9 passed, 0 failed
-- Found: `SlideContent` strips `slide_title` after `min_length=1` has already passed, so a model reply of `"slide_title": "   "` validates as `""`; the content slide shipped an empty title box and the topic name was missing from the deck, while diagnostics reported 0 degraded. Repro: scripted transport returning `{"slide_title": "   ", "bullet_points": ["..."], "speaker_notes": "..."}` through `Pipeline.generate("1. Photosynthesis")` gives `slides[0].slide_title == ''`, and `build_presentation` slide 2's title text is `''`.
-- Fixed: the assembled slide falls back to the topic when the model's title is blank, so good bullets are kept. Added 1 test; it fails on `main` (`assert '' == 'Photosynthesis'`).
-- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Open PRs #48 (sources wording) and #49 (`--out` default) touch neither `pipeline.py` nor this defect.
+- Found: `_filename` deleted every non-ASCII character instead of folding it, so an accented title was mangled mid-word. Repro: `backend/.venv/bin/python -c "import sys; sys.path.insert(0,'backend'); from app.main import _filename; print(_filename('Überblick über KI'))"` -> `berblick_ber_KI_<ts>.pptx`, and `Introducción a la Biología` -> `Introduccin_a_la_Biologa_<ts>.pptx`. The ASCII-only header rule is correct (it prevents a 500); the deletion is not.
+- Fixed: `_ascii_title` normalises to NFKD and drops only the combining mark, with a small table for letters NFKD does not decompose (`ß`, `Æ`, `Œ`, `Ø`, `Ł`, `Þ`, `Ð`). Titles with no Latin letters still fall back to `edezee-presentation`. Added 5 tests; the 4 folded-title cases fail before the fix.
+- Also seen, not fixed: `README.md`, `docs/runbook.md`, `docs/evaluation.md`, and `AGENTS.md` still state "69 tests" / "35 tests" while the suites are 170 and 53. Documentation only; left as a separate change.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Frontend build was not re-run after the fix; no frontend file changed.
 
 ## 2026-11-29 — whitespace-only deck title ships a blank title slide
 

@@ -97,6 +97,42 @@ def test_accented_deck_title_produces_an_ascii_filename(client):
     assert disposition.isascii(), disposition
 
 
+@pytest.mark.parametrize(
+    ("deck_title", "expected_stem"),
+    [
+        ("Überblick über KI", "Uberblick_uber_KI"),
+        ("Introducción a la Biología", "Introduccion_a_la_Biologia"),
+        ("Ünïcode", "Unicode"),
+        ("ß, Æsir, Œuvre, Łódź", "ss_AEsir_OEuvre_Lodz"),
+    ],
+)
+def test_accented_deck_title_keeps_its_letters_in_the_filename(client, deck_title, expected_stem):
+    """Folding an accent must not delete the letter it sits on.
+
+    Deleting every non-ASCII character mid-word turned "Überblick über KI" into
+    "berblick_ber_KI", so the downloaded file was named after a word the teacher
+    never wrote.
+    """
+
+    response = client.post(
+        "/api/v1/generate",
+        json={"syllabus_text": "1. Topic 1\n2. Topic 2", "deck_title": deck_title},
+    )
+    assert response.status_code == 200
+    disposition = response.headers["content-disposition"]
+    assert f'filename="{expected_stem}_' in disposition, disposition
+
+
+def test_non_latin_title_falls_back_to_the_default_filename(client):
+    response = client.post(
+        "/api/v1/generate",
+        json={"syllabus_text": "1. Topic 1\n2. Topic 2", "deck_title": "课程演示"},
+    )
+    assert response.status_code == 200
+    disposition = response.headers["content-disposition"]
+    assert 'filename="edezee-presentation_' in disposition, disposition
+
+
 def test_whitespace_only_deck_title_renders_the_default_title(client):
     """The optional title defaults to "Course Presentation"; spaces are empty."""
 

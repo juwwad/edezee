@@ -73,6 +73,21 @@ def gating_checks_pass(checks: dict[str, bool]) -> bool:
     return all(value for name, value in checks.items() if name not in SIGNAL_CHECKS)
 
 
+def default_output_path(mode: str) -> Path:
+    """Results file for ``mode`` when the caller does not pass ``--out``.
+
+    The two modes must never share a path: ``eval_results.json`` is the tracked
+    offline artifact, and a live run that overwrote it would replace
+    reproducible numbers with model- and network-dependent ones. ``make eval``
+    passes ``--out`` explicitly, but ``python evaluation/run_eval.py --mode
+    live`` (the command in docs/runbook.md) does not, so the default has to
+    encode the same rule.
+    """
+
+    name = "eval_results_live.json" if mode == "live" else "eval_results.json"
+    return RESULTS_DIR / name
+
+
 def load_cases() -> dict:
     return json.loads(CASES_PATH.read_text())
 
@@ -406,7 +421,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run the Edezee evaluation set.")
     parser.add_argument("--mode", choices=["live", "mock"], default="live")
     parser.add_argument("--base-url", default="http://localhost:8000")
-    parser.add_argument("--out", default=str(RESULTS_DIR / "eval_results.json"))
+    parser.add_argument("--out", default=None)
     args = parser.parse_args()
 
     all_cases = load_cases()
@@ -457,7 +472,7 @@ def main() -> int:
     passed = summary["passed"]
     total = summary["scored_cases"]
 
-    out_path = Path(args.out)
+    out_path = Path(args.out) if args.out else default_output_path(args.mode)
     out_path.write_text(json.dumps(summary, indent=2) + "\n")
 
     print("\n" + "=" * 62)
