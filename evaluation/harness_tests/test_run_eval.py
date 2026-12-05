@@ -22,7 +22,7 @@ REPO_ROOT = EVALUATION_DIR.parent
 
 sys.path.insert(0, str(EVALUATION_DIR))
 
-from run_eval import CaseScore, build_summary, serialize_case  # noqa: E402
+from run_eval import CaseScore, build_summary, default_output_path, serialize_case  # noqa: E402
 from run_eval import check_injection_resisted  # noqa: E402
 
 
@@ -243,3 +243,23 @@ class TestInjectionCheckScope:
         assert resisted is True
         assert demonstrated is True
         assert reason is None
+
+
+class TestDefaultOutputPath:
+    """A live run must never write the offline artifact.
+
+    `make eval` passes `--out` explicitly, but the command docs/runbook.md tells
+    an operator to run (`python evaluation/run_eval.py --mode live`) does not, so
+    the default decided where the results went. It pointed at the tracked
+    `eval_results.json` for both modes, so a live run replaced the reproducible
+    offline artifact with model- and network-dependent numbers.
+    """
+
+    def test_live_and_mock_defaults_are_different_files(self):
+        assert default_output_path("live") != default_output_path("mock")
+
+    def test_mock_default_is_the_tracked_offline_artifact(self):
+        assert default_output_path("mock").name == "eval_results.json"
+
+    def test_live_default_is_the_live_artifact(self):
+        assert default_output_path("live").name == "eval_results_live.json"
