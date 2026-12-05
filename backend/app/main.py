@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import time
+import unicodedata
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -304,13 +305,49 @@ def _plain_message(errors: list[dict]) -> str:
     return message
 
 
+# Letters that NFKD does not decompose into an ASCII base plus a combining
+# mark, so folding alone would still drop them.
+_ASCII_LETTERS = {
+    "ß": "ss",
+    "Æ": "AE",
+    "æ": "ae",
+    "Œ": "OE",
+    "œ": "oe",
+    "Ø": "O",
+    "ø": "o",
+    "Đ": "D",
+    "đ": "d",
+    "Ł": "L",
+    "ł": "l",
+    "Þ": "TH",
+    "þ": "th",
+    "Ð": "D",
+    "ð": "d",
+}
+
+
+def _ascii_title(deck_title: str) -> str:
+    """Fold a title to ASCII instead of deleting the characters it cannot keep.
+
+    Deleting non-ASCII characters mid-word corrupted the filename: "Introducción
+    a la Biología" became "Introduccin_a_la_Biologa" and "Überblick über KI"
+    became "berblick_ber_KI". NFKD splits an accented letter into its base letter
+    and a combining mark, so the mark can be dropped and the base kept.
+    """
+
+    folded = unicodedata.normalize("NFKD", deck_title)
+    folded = "".join(_ASCII_LETTERS.get(char, char) for char in folded)
+    return "".join(
+        char for char in folded if char.isascii() and (char.isalnum() or char in " -_")
+    )
+
+
 def _filename(deck_title: str) -> str:
     # ``Content-Disposition`` is a latin-1 header, so the filename must be ASCII:
     # ``str.isalnum()`` is true for CJK and accented letters, and keeping them
     # made Starlette raise UnicodeEncodeError and the endpoint return HTTP 500.
-    safe = "".join(
-        ch if ch.isascii() and (ch.isalnum() or ch in " -_") else "" for ch in deck_title
-    ).strip()
+    # A title with no Latin letters at all still falls back to a fixed name.
+    safe = _ascii_title(deck_title).strip()
     safe = (safe or "edezee-presentation").replace(" ", "_")
     return f"{safe}_{int(time.time())}.pptx"
 
