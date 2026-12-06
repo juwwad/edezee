@@ -2,6 +2,15 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-06 — docs quote stale test counts (69/35 vs 178/56)
+
+- Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge)
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: `README.md` (twice), `AGENTS.md`, `docs/runbook.md`, and `docs/evaluation.md` still said "69 tests" / "35 tests" while the suites are 178 backend and 56 harness. Repro: `make test` prints `178 passed`; `grep -rn "69 tests\|35 tests" README.md AGENTS.md docs/` matches all five sites.
+- Fixed: replaced the brittle exact counts with a plain "backend suite" phrase, so they cannot go stale again. No code changed.
+- Also seen, not fixed: issue #44 is already fixed in `main` — the sources slide distinguishes research-without-URLs (`backend/tests/test_pipeline.py:336`) — but the issue is still open; left open per the no-close rule.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Issue #6 (proxy 403) is an environment fact, not re-tested.
+
 ## 2026-12-05 — accented deck titles lose their letters in the download filename
 
 - Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 175 backend + 53 harness

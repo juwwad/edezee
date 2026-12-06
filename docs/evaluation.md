@@ -294,7 +294,7 @@ test passed. It was found by driving the real browser, not by inspection.
 
 ## 6. Tests for the evaluators
 
-`evaluation/harness_tests/` holds 35 tests covering the scoring heuristics, the
+`evaluation/harness_tests/` holds tests covering the scoring heuristics, the
 injection detector, and the runner's own reporting. They exist so a change to the scoring logic cannot quietly
 turn a failing case green.
 
