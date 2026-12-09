@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-07 — frontend build stops on the Next.js security nudge
+
+- Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK; `npm run build` exited 1 on a clean `.next` (Next 16.4.3 advisory). After the fix: build exits 0.
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: `npm run build` stops with `Error [SecurityFatalError]: Your version of Next.js is affected by a known security vulnerability` because `next@16.4.3` falls in the advisory range (`<=16.4.4`). Repro: `cd frontend && rm -rf .next && npm run build` -> exit 1.
+- Fixed: bumped `next` 16.4.3 -> 16.4.6 (0 advisories at 16.4.5+). A clean `.next` build now exits 0; typecheck OK; backend suites unchanged.
+- Also seen, not fixed: issue #44 (sources-slide provenance) is already fixed on `main`; the repro now prints "Web research was used for this deck, but no source URLs were recorded."
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`.
 ## 2026-12-06 — docs quote stale test counts (69/35 vs 178/56)
 
 - Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge)
