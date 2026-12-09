@@ -29,7 +29,7 @@ Repo: `github.com/juwwad/edezee`. Syllabus → `.pptx` generator. 5-day sprint, 
 2. A deck always finishes; a failed topic becomes a flagged placeholder slide.
 3. Research is optional; clearing `TAVILY_API_KEY` must not break the product.
 4. Every slide carries a `grounding` value.
-5. No new scope — `requirements.md` §5 lists the non-goals.
+5. Scope is versioned — `docs/adr/0001-v2-workspace-scope.md` decides what is in scope; chat, accounts and persistence are in scope for v2.
 
 ## Git / GitHub
 - `git config` user is `goat <openhands@all-hands.dev>`. Do not change it.
