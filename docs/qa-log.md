@@ -2,6 +2,15 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-09 — v1 "No new scope" rule still live in agent memory
+
+- Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge)
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: `.openhands/memory/MEMORY.md` still listed "No new scope — `requirements.md` §5 lists the non-goals" as an architecture invariant, and both automation prompts tell agents to read that file first. Left as-is, the next feature run would treat the v1 rule as current and refuse the v2 work ADR 0001 unblocks. Repro: `git grep -n "No new scope" .openhands/memory/MEMORY.md` on `docs/57-v2-scope-adr` before `27febad`.
+- Fixed: replaced that invariant with the versioned-scope rule on the ADR branch (PR #83). Docs only.
+- Also seen, not fixed: `README.md:237` and `docs/architecture.md:165` still say "no history and no accounts" — accurate as-built statements about v1 code, not rules.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY`. The v2 workspace UI has not landed (`frontend/components/` is still `SyllabusForm`, `ProgressPanel`, `ResultPanel`), so sign-in, the chat composer, the library and conversation reopen could not be exercised.
+
 ## 2026-12-05 — accented deck titles lose their letters in the download filename
 
 - Baseline: `make test` 170 backend + 53 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge); after the fix 175 backend + 53 harness
