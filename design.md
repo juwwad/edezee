@@ -1,7 +1,7 @@
 # Edezee - Design Language and Tokens
 
 ## 1. Design Philosophy
-Edezee follows a hyper-minimalist, utilitarian design system. Because the primary users are educators looking to save time, the interface must feel like a focused, single-purpose tool rather than a complex SaaS platform. The UI must aggressively reduce cognitive load and provide clear, continuous feedback during the long-running generation process.
+Edezee follows a hyper-minimalist, utilitarian design system. Because the primary users are educators looking to save time, the interface must feel like a focused, single-purpose tool rather than a complex SaaS platform. The UI must aggressively reduce cognitive load and provide clear, continuous feedback during the long-running generation process. The v2 workspace (see §6) keeps this discipline: it adds structure, not clutter.
 
 ## 2. Tailwind CSS Tokens & Color Palette
 The color palette is built on trustworthiness and academic clarity, utilizing Tailwind's default color system.
@@ -50,3 +50,28 @@ The generated `.pptx` file must adhere to strict accessibility and presentation 
   - Body (Bullet Points): Left-aligned, 24pt minimum size for readability in large lecture halls.
   - Constraint: Maximum of 5 bullet points per slide to prevent overcrowding.
 - **Speaker Notes:** Cleanly injected into the notes pane for the teacher's reference.
+
+## 6. v2 Workspace Layout (public beta)
+Decided in `docs/adr/0001-v2-workspace-scope.md`. The workspace replaces the
+single form -> progress -> result page with three persistent regions. The
+exported `.pptx` design in §5 is unchanged; this section governs the app chrome
+only.
+
+- **App shell.** A left sidebar, a main pane, and a slide preview rail. The shell
+  is responsive from 360px: the sidebar collapses to an overlay and the preview
+  rail stacks below the main pane on narrow screens.
+- **Left sidebar.** Conversations, curriculum library, and a settings entry
+  point. Collapsible; remembers its state.
+- **Main pane.** Behaves like a conversation: the syllabus prompt, streaming
+  generation progress per topic, and a downloadable deck card. Reuses the
+  loading and error states from §4B and §4C.
+- **Slide preview rail.** A thumbnail list of the generated slides with a
+  read-only detail view. Per-slide regeneration is allowed; free-form layout or
+  theme editing is not (§5 non-goals).
+- **Settings hub.** Profile, appearance (light/dark), generation defaults, model
+  connections, and data controls. Destructive actions (delete deck, revoke key)
+  require an explicit confirm.
+- **Accessibility.** Every interactive region is keyboard reachable and labelled;
+  focus rings follow §2. Target WCAG 2.1 AA and verify with axe/Lighthouse.
+- **Dark mode.** Implemented through the same Tailwind token set in §2, not a
+  second palette.
