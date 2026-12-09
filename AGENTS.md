@@ -20,7 +20,7 @@ supersedes the v1 non-goals (chat, accounts, persistence are now in scope).
 # Backend
 cd backend
 python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
-./.venv/bin/python -m pytest              # 69 tests, must stay green
+./.venv/bin/python -m pytest              # must stay green
 ./run.sh                                  # serve on :8000 (Windows: .\run.ps1)
 
 # Frontend

@@ -2,14 +2,22 @@
 
 Newest entry first. One entry per daily run.
 
-## 2026-12-09 — v1 "No new scope" rule still live in agent memory
+## 2026-12-07 — frontend build stops on the Next.js security nudge
+
+- Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK; `npm run build` exited 1 on a clean `.next` (Next 16.4.3 advisory). After the fix: build exits 0.
+- QA: 9 checks run, 9 passed, 0 failed
+- Found: `npm run build` stops with `Error [SecurityFatalError]: Your version of Next.js is affected by a known security vulnerability` because `next@16.4.3` falls in the advisory range (`<=16.4.4`). Repro: `cd frontend && rm -rf .next && npm run build` -> exit 1.
+- Fixed: bumped `next` 16.4.3 -> 16.4.6 (0 advisories at 16.4.5+). A clean `.next` build now exits 0; typecheck OK; backend suites unchanged.
+- Also seen, not fixed: issue #44 (sources-slide provenance) is already fixed on `main`; the repro now prints "Web research was used for this deck, but no source URLs were recorded."
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`.
+## 2026-12-06 — docs quote stale test counts (69/35 vs 178/56)
 
 - Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK, build OK on retry (first run stops on the Next.js 16 security nudge)
 - QA: 9 checks run, 9 passed, 0 failed
-- Found: `.openhands/memory/MEMORY.md` still listed "No new scope — `requirements.md` §5 lists the non-goals" as an architecture invariant, and both automation prompts tell agents to read that file first. Left as-is, the next feature run would treat the v1 rule as current and refuse the v2 work ADR 0001 unblocks. Repro: `git grep -n "No new scope" .openhands/memory/MEMORY.md` on `docs/57-v2-scope-adr` before `27febad`.
-- Fixed: replaced that invariant with the versioned-scope rule on the ADR branch (PR #83). Docs only.
-- Also seen, not fixed: `README.md:237` and `docs/architecture.md:165` still say "no history and no accounts" — accurate as-built statements about v1 code, not rules.
-- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY`. The v2 workspace UI has not landed (`frontend/components/` is still `SyllabusForm`, `ProgressPanel`, `ResultPanel`), so sign-in, the chat composer, the library and conversation reopen could not be exercised.
+- Found: `README.md` (twice), `AGENTS.md`, `docs/runbook.md`, and `docs/evaluation.md` still said "69 tests" / "35 tests" while the suites are 178 backend and 56 harness. Repro: `make test` prints `178 passed`; `grep -rn "69 tests\|35 tests" README.md AGENTS.md docs/` matches all five sites.
+- Fixed: replaced the brittle exact counts with a plain "backend suite" phrase, so they cannot go stale again. No code changed.
+- Also seen, not fixed: issue #44 is already fixed in `main` — the sources slide distinguishes research-without-URLs (`backend/tests/test_pipeline.py:336`) — but the issue is still open; left open per the no-close rule.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment or `backend/.env`. Issue #6 (proxy 403) is an environment fact, not re-tested.
 
 ## 2026-12-05 — accented deck titles lose their letters in the download filename
 
