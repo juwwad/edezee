@@ -31,9 +31,22 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. Implement the child `roadmap` issues in dependency order (UI follows #61,
-   persistence follows #70, model work follows #77).
-2. Keep `make mock-eval` at 12/12 on every PR.
+1. **ADR is in PR #83 (`docs/57-v2-scope-adr`), open, CI green, not yet
+   merged.** Until #83 merges, `main` still has the v1 "no new scope" rules, so
+   the next feature run must first check whether #83 merged; if not, it should
+   not start feature work (or should merge-main into its branch and confirm the
+   ADR is present).
+2. Once #83 is merged, implement the child `roadmap` issues in dependency order
+   (UI follows #61, persistence follows #70, model work follows #77).
+3. Keep `make mock-eval` at 12/12 on every PR. Baseline on 2026-12-09:
+   178 backend + 56 harness, mock 12/12, `tsc` OK, build OK on retry (first run
+   stops on the Next.js security nudge — PR #53 bumps Next to 16.4.6 to fix it).
+
+## Last run (2026-12-09)
+Wrote ADR 0001 and updated the scope docs; opened PR #83 (Closes #57).
+Reviewed PRs #52 (stale test counts) and #53 (Next 16.4.6) — both green, no
+blocking issues. No new defect filed (the only doc drift seen is already fixed
+by #52).
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
