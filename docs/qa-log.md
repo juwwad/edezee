@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-10 — stale test counts still printed in the evaluator doc
+
+- Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, `tsc --noEmit` OK, `npm run build` exit 0.
+- QA: 9 checks run, 9 passed, 0 failed (happy path 200 with a 4-slide deck; diagnostics agree; notes present; 422 on empty/whitespace/missing/noise; 60 topics -> 200 capped at 40; duplicates -> topic_count 2; injection inert at 200/2/0; SSE 6 progress + exactly 1 done, 0 `event:` lines).
+- Found: `docs/evaluation.md` §6 still ended with "Backend: 69 passed. Harness: 35 passed." The suites are 178 and 56. PR #52 (`qa/2026-12-06-stale-test-counts`) removed the "35 tests" figure from the paragraph above but left this trailing line, so the stale counts survived the prior fix.
+- Fixed: replaced the fixed counts with a note to read `make test`'s own summary, so the line stops going stale.
+- Could not verify: live mode (`make eval`) — no `OPENROUTER_API_KEY`; the chat-first workspace UI — not on `main` yet (roadmap #61-69), and interactive flows (typing a syllabus, clicking Generate) cannot be driven headlessly here (no Playwright/CDP; only `chromium --headless --dump-dom`).
+
 ## 2026-12-07 — frontend build stops on the Next.js security nudge
 
 - Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK; `npm run build` exited 1 on a clean `.next` (Next 16.4.3 advisory). After the fix: build exits 0.
