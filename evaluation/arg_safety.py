@@ -28,10 +28,11 @@ def default_output_roots(results_dir: Path) -> tuple[Path, ...]:
     ``EVAL_OUTPUT_ROOT``. Nothing else is allowed, which is what stops a bad
     ``--out`` from reaching an unrelated file.
     """
+    roots = [results_dir]
     override = os.environ.get("EVAL_OUTPUT_ROOT", "").strip()
     if override:
-        return (results_dir, Path(override))
-    return (results_dir,)
+        roots.append(Path(override))
+    return tuple(roots)
 
 
 def resolve_output_path(
