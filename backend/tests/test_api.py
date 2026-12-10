@@ -575,3 +575,17 @@ def test_client_disconnect_cancels_the_running_pipeline():
 
     assert reached, "the stream never reached the pipeline"
     assert stopped, "pipeline kept running after the client disconnected"
+
+
+async def test_lifespan_releases_the_pooled_client_when_the_body_raises():
+    # A cleanup that only runs on the happy path leaks sockets whenever startup
+    # or a request raises, so the pool release has to sit in a finally block.
+    app = create_app(make_settings())
+    pooled = app.state.pipeline._llm._http()
+    assert not pooled.is_closed
+
+    with pytest.raises(RuntimeError, match="boom"):
+        async with app.router.lifespan_context(app):
+            raise RuntimeError("boom")
+
+    assert pooled.is_closed
