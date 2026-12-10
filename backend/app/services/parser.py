@@ -131,9 +131,30 @@ def _strip_enumerator(line: str) -> str:
 _MAX_CHUNKED_LINE = 400
 
 
+def _split_chunks(line: str) -> list[str]:
+    """Split on ';' or '|', absorbing whitespace adjacent to the separators.
+
+    Replaces ``re.split(r"\\s*[;|]\\s*", line)``, which backtracks quadratically
+    on a line full of separators (S8786). Whitespace at the ends of the line is
+    kept, exactly as the pattern kept it: ``_ENUMERATOR`` needs a trailing space
+    to recognise "1 - " as an enumerator, so stripping every chunk changes
+    which lines are topics.
+    """
+    pieces = line.replace("|", ";").split(";")
+    last = len(pieces) - 1
+    chunks: list[str] = []
+    for index, piece in enumerate(pieces):
+        if index > 0:
+            piece = piece.lstrip()
+        if index < last:
+            piece = piece.rstrip()
+        chunks.append(piece)
+    return chunks
+
+
 def _line_topics(line: str) -> list[str]:
     """Return the topics on one non-noise line."""
-    chunks = re.split(r"\s*[;|]\s*", line) if len(line) < _MAX_CHUNKED_LINE else [line]
+    chunks = _split_chunks(line) if len(line) < _MAX_CHUNKED_LINE else [line]
     topics: list[str] = []
     for chunk in chunks:
         topic = _strip_enumerator(chunk)
