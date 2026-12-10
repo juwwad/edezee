@@ -11,6 +11,7 @@ pass — was true of the console output and false of the artifact.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -110,11 +111,14 @@ class TestLiveRunArtifact:
 
     @pytest.fixture(scope="class")
     def report(self, tmp_path_factory) -> dict:
-        out = tmp_path_factory.mktemp("eval") / "results.json"
+        out_dir = tmp_path_factory.mktemp("eval")
+        out = out_dir / "results.json"
+        # --out is confined to evaluation/results unless a root is named here.
+        env = {**os.environ, "EVAL_OUTPUT_ROOT": str(out_dir)}
         proc = subprocess.run(
             [sys.executable, str(EVALUATION_DIR / "run_eval.py"),
              "--mode", "mock", "--out", str(out)],
-            cwd=REPO_ROOT, capture_output=True, text=True, timeout=600,
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=600, env=env,
         )
         assert out.exists(), f"runner wrote no results file.\n{proc.stdout}\n{proc.stderr}"
         return json.loads(out.read_text())

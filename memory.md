@@ -1,40 +1,23 @@
 # Edezee - Project State & Memory
 
 ## Current Status
-- **Phase:** Phase 6 (Handoff & Documentation) — the build is complete; the
-  remaining work is the demo video and the final submission.
-- **Overall State:** The system runs end to end. 64 backend tests and 35
-  evaluation-harness tests pass. The offline evaluation gate passes 12/12;
-  the live gate passes 10/10 executed cases (2 skipped by design).
-- **Submission deadline:** Friday 30 October 2026.
+- **Phase:** 6 (Handoff) complete for v1; v2 roadmap tracked in epics #54 (chat-first
+  UI), #55 (public beta), #56 (model connectivity).
+- **State:** the v1 system runs end to end. 178 backend tests, 76 evaluation-harness
+  tests, the offline gate at 12/12, frontend build and typecheck green.
 
-## Completed Tasks
-- [x] Define Project Requirements (`requirements.md`)
-- [x] Define Technical Architecture (`architecture.md`)
-- [x] Define Design Tokens & UI/UX (`design.md`)
-- [x] Define Contribution Rules (`rules.md`)
-- [x] Define Build Phases (`phases.md`)
-- [x] Phase 1 — Scaffolding: FastAPI backend + Next.js frontend in a monorepo
-- [x] Phase 2 — LLM pipeline with a strict JSON contract and repair paths
-- [x] Phase 3 — PPTX compiler (16:9, Arial, 24pt body floor, max 5 bullets)
-- [x] Phase 4 — UI integration with SSE streaming and file download
-- [x] Phase 5 — Hardening: per-topic fallback, provenance tags, plain-language errors
-- [x] Phase 6 — Documentation: README, architecture, runbook, case study,
-      AI collaboration note
-- [x] Evaluation package: 12 cases, baseline comparison, failure analysis
-      (`docs/evaluation.md`)
-- [x] Baseline harness hardened: records hard failures, injection leaks, and
-      runs at multiple syllabus sizes (`--topics`, `--arm`)
-
-## Next Immediate Steps
-1. Record the five-minute demo (problem, baseline, live flow, failure handling,
-   results, limitation).
-2. Submit.
+## Completed
+- Requirements, architecture, design, rules, phases (v1 docs in the repo root).
+- Phases 1-6: scaffolding, LLM pipeline with a strict JSON contract, PPTX compiler
+  (16:9, Arial, 24pt floor, max 5 bullets), SSE UI, hardening with per-topic
+  fallback and provenance tags, docs.
+- Evaluation package: 12 cases, baseline comparison, failure analysis
+  (`docs/evaluation.md`); the baseline harness records hard failures and injection
+  leaks at several syllabus sizes.
 
 ## Measured Results (2026-10-27)
 
-Baseline comparison, same model, same syllabi, one injected topic each
-(`evaluation/results/baseline.json`):
+`evaluation/results/baseline.json`, same model and syllabi, one injected topic:
 
 | Metric | Naive one prompt | Edezee |
 | --- | --- | --- |
@@ -44,19 +27,30 @@ Baseline comparison, same model, same syllabi, one injected topic each
 | Mean model calls | 1 | 8 |
 | Injection leaks (3 runs) | 1 | 0 |
 
-- Quality is roughly tied at small sizes; the naive prompt scored *higher* at 6
-  topics on anchoring. The real differences are coverage at scale, injection
-  resistance, and hard failure (truncated JSON at 101 topics).
-- Do not claim Edezee writes better content. Both arms use the same model. The
-  claim is structural reliability and bounded failure.
+- Quality is roughly tied at small sizes; the naive prompt scored higher at 6
+  topics on anchoring. The claim is structural reliability and bounded failure,
+  never better content - both arms use the same model.
+
+## Latest automation run (2026-12-10)
+- **Feature work is blocked:** the v2 scope ADR (#57) is still in open PR #83.
+  Do not start a roadmap feature until #83 merges.
+- Shipped the security slice of #59: new `evaluation/arg_safety.py` confines `--out`
+  to `evaluation/results` (opt-in via `EVAL_OUTPUT_ROOT`) and `--base-url` to a
+  loopback host (opt-in via `EVAL_ALLOWED_HOSTS`). Clears Sonar
+  `pythonsecurity:S8707` x2 and `S8703`. The harness self-test that writes to a
+  temp dir now sets `EVAL_OUTPUT_ROOT`.
+- Next for #59: S3776 complexity (7), S8786 super-linear regex (4), S8409/S8415
+  (4), frontend TS rules (9). S7632 is done in PR #84; `githubactions:*` belongs
+  to #60 and needs a human.
+- Issue #44 is already fixed on `main` (PR #48) but still open - leave it.
+  Issue #6 is external (managed proxy 403), not a repo change.
 
 ## Active Context & Hand-off Notes
-- **Core Directive:** Edezee is a sequential pipeline, NOT a chatbot. Do not
-  build chat UI elements.
-- **Architectural Boundary:** The Next.js frontend handles state and UX; the
-  FastAPI backend does all heavy lifting (LLM orchestration, file generation).
-- **Agent Instruction:** Update this file whenever a phase from `phases.md`
-  completes, so context is never lost between sessions or hand-offs.
-- **Authoritative docs:** `requirements.md` §5 lists the non-goals. `design.md`
-  fixes the slide geometry and font sizes. `AGENTS.md` lists the architecture
-  invariants and the commands to verify a change.
+- **Core Directive:** Edezee is a sequential pipeline, NOT a chatbot. Do not build
+  chat UI elements in v1 code paths.
+- **Architectural Boundary:** the Next.js frontend owns state and UX; the FastAPI
+  backend owns LLM orchestration and file generation.
+- **Agent Instruction:** update this file when a phase or a roadmap slice lands, so
+  context survives hand-offs.
+- **Authoritative docs:** `requirements.md` §5 (non-goals), `design.md` (slide
+  geometry and fonts), `AGENTS.md` (invariants and verification commands).
