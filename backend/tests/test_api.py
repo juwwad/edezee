@@ -584,8 +584,11 @@ async def test_lifespan_releases_the_pooled_client_when_the_body_raises():
     pooled = app.state.pipeline._llm._http()
     assert not pooled.is_closed
 
-    with pytest.raises(RuntimeError, match="boom"):
+    async def enter_lifespan_and_fail() -> None:
         async with app.router.lifespan_context(app):
             raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        await enter_lifespan_and_fail()
 
     assert pooled.is_closed
