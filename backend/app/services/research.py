@@ -81,7 +81,7 @@ class ResearchService:
             response.raise_for_status()
             data = response.json()
             return self._normalise(data)
-        except Exception as exc:  # noqa: BLE001 - degrade, never crash the deck
+        except Exception as exc:  # blind except is intentional: degrade, never crash the deck
             logger.warning("Research failed for topic %r: %s", topic, exc)
             return ResearchBundle(ok=False, error=f"{type(exc).__name__}: {exc}")
 

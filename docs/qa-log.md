@@ -2,13 +2,13 @@
 
 Newest entry first. One entry per daily run.
 
-## 2026-12-10 — stale test counts still printed in the evaluator doc
+## 2026-12-10 — evaluation CLI accepted any `--out` and any `--base-url` (S8707, S8703)
 
-- Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, `tsc --noEmit` OK, `npm run build` exit 0.
-- QA: 9 checks run, 9 passed, 0 failed (happy path 200 with a 4-slide deck; diagnostics agree; notes present; 422 on empty/whitespace/missing/noise; 60 topics -> 200 capped at 40; duplicates -> topic_count 2; injection inert at 200/2/0; SSE 6 progress + exactly 1 done, 0 `event:` lines).
-- Found: `docs/evaluation.md` §6 still ended with "Backend: 69 passed. Harness: 35 passed." The suites are 178 and 56. PR #52 (`qa/2026-12-06-stale-test-counts`) removed the "35 tests" figure from the paragraph above but left this trailing line, so the stale counts survived the prior fix.
-- Fixed: replaced the fixed counts with a note to read `make test`'s own summary, so the line stops going stale.
-- Could not verify: live mode (`make eval`) — no `OPENROUTER_API_KEY`; the chat-first workspace UI — not on `main` yet (roadmap #61-69), and interactive flows (typing a syllabus, clicking Generate) cannot be driven headlessly here (no Playwright/CDP; only `chromium --headless --dump-dom`).
+- Baseline: `make test` 178 backend + 76 harness passed, `make mock-eval` 12/12, `npm run build` and `tsc --noEmit` exit 0
+- QA: 10 checks run, 10 passed, 0 failed
+- Found: `evaluation/run_eval.py` and `evaluation/baseline.py` wrote wherever `--out` pointed, and live mode sent its request to any `--base-url`. Evidence on `main`: `run_eval.py --mode mock --out /tmp/prefix-escaped.json` wrote 8638 bytes outside `evaluation/results`; `run_eval.py --mode live --base-url http://169.254.169.254` opened a connection to the link-local metadata address and hung until killed.
+- Fixed: new `evaluation/arg_safety.py`. `--out` must resolve inside `evaluation/results` unless `EVAL_OUTPUT_ROOT` names another root; `--base-url` must be http(s) on a loopback host unless `EVAL_ALLOWED_HOSTS` names it. Both scripts exit 2 with a plain message before touching the filesystem or network. 19 tests added in `harness_tests/test_arg_safety.py`, including subprocess runs of both scripts; `test_run_eval.py` names a temporary root so its artifact test still exercises the real runner.
+- Could not verify: `make eval` (live) - no `OPENROUTER_API_KEY` in the environment or `backend/.env`.
 
 ## 2026-12-07 — frontend build stops on the Next.js security nudge
 

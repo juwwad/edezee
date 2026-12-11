@@ -37,6 +37,11 @@ sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # evaluation/
 
+from arg_safety import (  # noqa: E402
+    UnsafeArgumentError,
+    default_output_roots,
+    resolve_output_path,
+)
 from scoring import generic_hits, is_specific, terms, topic_text  # noqa: E402
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
@@ -191,7 +196,7 @@ async def run_naive(syllabus: str, settings) -> tuple[list[dict], int, int, str 
             )
             response.raise_for_status()
             data = response.json()
-    except Exception as exc:  # noqa: BLE001 - recorded, not swallowed
+    except Exception as exc:  # blind except is intentional: recorded, not swallowed
         return [], 1, 0, f"{type(exc).__name__}: {exc}"
 
     content = data["choices"][0]["message"].get("content") or ""
@@ -240,6 +245,15 @@ async def main() -> int:
         ),
     )
     args = parser.parse_args()
+
+    try:
+        out_path = resolve_output_path(
+            args.out,
+            default=RESULTS_DIR / "baseline.json",
+            roots=default_output_roots(RESULTS_DIR),
+        )
+    except UnsafeArgumentError as exc:
+        parser.error(str(exc))
 
     from app.config import Settings  # noqa: PLC0415
 
@@ -371,7 +385,6 @@ async def main() -> int:
         "summary": summary,
         "per_syllabus": results,
     }
-    out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2) + "\n")
 
