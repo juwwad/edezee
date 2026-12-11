@@ -209,7 +209,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 except PipelineError as exc:
                     yield _sse({"type": "error", "message": str(exc)})
                     return
-                except Exception as exc:  # noqa: BLE001 - report, never leak a stack trace
+                except Exception as exc:  # blind except is intentional: report, never leak a stack trace
                     logger.exception("Pipeline crashed")
                     yield _sse({"type": "error", "message": f"Unexpected server error: {exc}"})
                     return

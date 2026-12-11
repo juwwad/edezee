@@ -196,7 +196,7 @@ async def run_naive(syllabus: str, settings) -> tuple[list[dict], int, int, str 
             )
             response.raise_for_status()
             data = response.json()
-    except Exception as exc:  # noqa: BLE001 - recorded, not swallowed
+    except Exception as exc:  # blind except is intentional: recorded, not swallowed
         return [], 1, 0, f"{type(exc).__name__}: {exc}"
 
     content = data["choices"][0]["message"].get("content") or ""
