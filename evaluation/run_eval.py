@@ -206,8 +206,8 @@ async def run_mock_case(case: dict, syllabus: str, all_cases: dict) -> CaseScore
             "slide_title": topic.title()[:120],
             "bullet_points": [
                 f"{topic} is defined by its scope, purpose, and the problems it solves.",
-                f"Key terminology explains how the main components relate to one another.",
-                f"A worked example shows the concept applied to a realistic scenario.",
+                "Key terminology explains how the main components relate to one another.",
+                "A worked example shows the concept applied to a realistic scenario.",
             ],
             "speaker_notes": (
                 f"Begin by asking learners what they already understand about {topic}. "
