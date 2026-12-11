@@ -2,6 +2,15 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-11 — Markdown markers reached the slide title
+
+- Baseline: `make test` 181 backend + 56 harness passed (178 before this change), `make mock-eval` 12/12, `npm run build` exit 0, `tsc --noEmit` exit 0.
+- QA: 9 checks run, 9 passed, 0 failed (happy path 200 with a 4-slide deck; diagnostics agree; notes present; 422 on empty/whitespace/missing/noise; 60 topics -> 200 capped at 40; duplicates -> topic_count 2; injection inert at 200/2/0; SSE 6 progress + exactly 1 done, 0 `event:` lines). Plus a 60-topic and a 3,003-character single-topic run, both 200.
+- Found: a syllabus pasted from Markdown kept its decoration. `parse_topics("## Week 1: Foundations\n- What is RAG?")` returned `['## Week 1: Foundations', 'What is RAG?']`, so the slide title was `## Week 1: Foundations`; `**Chunking strategies**` kept its asterisks. The UI promises "Numbering, bullets and week headers are all fine."
+- Fixed: ATX heading markers are stripped before the enumerator, a balanced `**...**` pair is unwrapped after it. Markdown now parses identically to the same syllabus in plain text. `C# basics` and `**kwargs` are untouched. Three tests added; after the fix the API returns slide titles `Foundations`, `What is RAG`, `Chunking strategies`.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY`; the chat-first workspace UI — still not on `main` (roadmap #61-69). The v1 form renders (production build, `chromium --headless --dump-dom`, 200) but typing a syllabus and clicking Generate cannot be driven headlessly here (no Playwright/CDP).
+- Open PRs at session start: #89, #88, #87, #85, #83 (non-draft), #90, #86, #84 (draft). All report 0 unresolved SonarCloud issues.
+
 ## 2026-12-07 — frontend build stops on the Next.js security nudge
 
 - Baseline: `make test` 178 backend + 56 harness passed, `make mock-eval` 12/12, typecheck OK; `npm run build` exited 1 on a clean `.next` (Next 16.4.3 advisory). After the fix: build exits 0.
