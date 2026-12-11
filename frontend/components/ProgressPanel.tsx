@@ -13,8 +13,12 @@ interface ProgressPanelProps {
  * This panel shows the current stage, a determinate bar across topics, and a
  * live elapsed timer so waiting feels bounded.
  */
-export default function ProgressPanel({ events, elapsedSeconds, onCancel }: ProgressPanelProps) {
-  const latest = events[events.length - 1];
+export default function ProgressPanel({
+  events,
+  elapsedSeconds,
+  onCancel,
+}: Readonly<ProgressPanelProps>) {
+  const latest = events.at(-1);
   const total = latest?.total ?? 0;
   const completed = latest?.completed ?? 0;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
@@ -37,17 +41,12 @@ export default function ProgressPanel({ events, elapsedSeconds, onCancel }: Prog
         </span>
       </div>
 
-      <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-        <div
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Generation progress"
-          className="h-full rounded-full bg-blue-600 transition-all duration-500"
-          style={{ width: `${Math.max(percent, 4)}%` }}
-        />
-      </div>
+      <progress
+        className="progress-bar mt-4 w-full"
+        value={percent}
+        max={100}
+        aria-label="Generation progress"
+      />
 
       {total > 0 && (
         <p className="mt-2 text-xs tabular-nums text-slate-500">

@@ -25,3 +25,31 @@
     animation: none;
   }
 }
+
+/* The generation bar uses the native <progress> element so it is exposed as a
+   progressbar on every platform. Style the track and fill per engine. */
+.progress-bar {
+  appearance: none;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: #f1f5f9;
+}
+
+.progress-bar::-webkit-progress-bar {
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+}
+
+.progress-bar::-webkit-progress-value {
+  background-color: #2563eb;
+  border-radius: 9999px;
+  transition: width 500ms;
+}
+
+.progress-bar::-moz-progress-bar {
+  background-color: #2563eb;
+  border-radius: 9999px;
+  transition: width 500ms;
+}
