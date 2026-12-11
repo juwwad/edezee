@@ -60,3 +60,8 @@ Baseline comparison, same model, same syllabi, one injected topic each
 - **Authoritative docs:** `requirements.md` §5 lists the non-goals. `design.md`
   fixes the slide geometry and font sizes. `AGENTS.md` lists the architecture
   invariants and the commands to verify a change.
+
+## Daily run 2026-12-11
+- Shipped PR #90 (`fix/59-frontend-a11y-panels`): native `<progress>`/`<output>`, `Readonly` props, `.at(-1)`, and content keys in `ProgressPanel`/`ResultPanel`. Clears Sonar S6759/S7755/S6819/S6479; PR has 0 Sonar issues. Gates: 178 backend, 12/12 mock-eval, tsc/build/lint green.
+- Issue #44 (sources slide) was already fixed in PR #48 — do not re-implement. Issue #6 is proxy-side, not repo code.
+- Next run: #59 remaining Python findings sit in files held by open PRs — `main.py` (S8409/S8415) in #89/#84, `run_eval.py` (S1172/S117/S3457) in #85, so rebase before touching them; `test_llm.py` (S9073) is free. Prefer a roadmap feature once #57/#61 land.
