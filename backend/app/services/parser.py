@@ -27,8 +27,12 @@ _ENUMERATOR_HEADER_WORDS = rf"{_HEADER_WORDS}|topic"
 # and "1. Chapter 1" is a topic ("Vague, terse topic names", TC-03), not a
 # heading.
 _STRUCTURAL_PATTERNS = [
-    re.compile(r"^(week|module|unit|lesson|session|day|class|part|section)\s*\d*\s*[:.\-–]?\s*$", re.I),
-    re.compile(r"^(syllabus|course|outline|schedule|topics?|contents?|overview)\s*[:.\-–]?\s*$", re.I),
+    # Possessive quantifiers: adjacent whitespace runs separated only by an
+    # optional digit group backtrack quadratically, so one crafted syllabus
+    # line ("week" + thousands of spaces + a letter) can stall the parser. The
+    # possessive form accepts the same headings without backtracking.
+    re.compile(r"^(week|module|unit|lesson|session|day|class|part|section)\s*+\d*+\s*+[:.\-–]?\s*+$", re.I),
+    re.compile(r"^(syllabus|course|outline|schedule|topics?|contents?|overview)\s*+[:.\-–]?\s*+$", re.I),
     re.compile(r"^[\s\-–—=*_#|]+$"),
 ]
 

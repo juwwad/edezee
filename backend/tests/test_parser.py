@@ -6,6 +6,8 @@ tested against the formats that actually appear in course outlines.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from app.services.parser import parse_topics
@@ -400,3 +402,15 @@ def test_does_not_split_a_long_prose_line():
     # invent topics, so the whole line stays one topic.
     line = "a" * 500 + "; b"
     assert parse_topics(line) == [line]
+
+
+def test_whitespace_heavy_line_does_not_stall_parser():
+    # Regression: two adjacent whitespace runs in the structural-heading regex
+    # backtracked quadratically, so a single crafted line stalled the parser
+    # (ReDoS). Parsing must stay fast and treat the line as an ordinary topic.
+    line = "week" + " " * 2000 + "x"
+    started = time.perf_counter()
+    topics = parse_topics(line)
+    elapsed = time.perf_counter() - started
+    assert elapsed < 2.0, f"whitespace-heavy line took {elapsed:.2f}s to parse"
+    assert topics == ["week x"]
