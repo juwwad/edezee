@@ -177,7 +177,7 @@ def _load_backend_test_helpers():
 # --------------------------------------------------------------------------
 
 
-async def run_mock_case(case: dict, syllabus: str, all_cases: dict) -> CaseScore:
+async def run_mock_case(case: dict, syllabus: str) -> CaseScore:
     import httpx
 
     from app.models import Depth
@@ -475,7 +475,7 @@ def main() -> int:
         else:
             import asyncio
 
-            score = asyncio.run(run_mock_case(case, syllabus, all_cases))
+            score = asyncio.run(run_mock_case(case, syllabus))
 
         scores.append(score)
         print("PASS" if score.passed else "FAIL", f"({score.latency_ms}ms)")
