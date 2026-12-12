@@ -25,7 +25,11 @@ from app.services.research import ResearchBundle
 
 logger = logging.getLogger(__name__)
 
-_JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.S | re.I)
+# Possessive leading whitespace and no trailing whitespace run: the previous
+# ``\s*(.*?)\s*`` let two whitespace quantifiers compete and backtrack. The
+# captured group is ``.strip()``-ed at the call site, so trailing whitespace is
+# not needed here.
+_JSON_FENCE = re.compile(r"```(?:json)?\s*+(.*?)```", re.S | re.I)
 _UNPARSED = object()
 
 

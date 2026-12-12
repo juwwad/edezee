@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-12 — parser stalls on a whitespace-heavy line (ReDoS, S8786)
+
+- Baseline: `make test` 183 backend + 76 harness passed, `make mock-eval` 12/12, `tsc --noEmit` exit 0, `npm run build` exit 0
+- Found: the structural-heading regex in `parser.py` had two adjacent whitespace runs separated only by an optional digit group (`\s*\d*\s*`), which backtracks quadratically on untrusted pasted input. Evidence on `main`: `parse_topics("week" + " "*2000 + "x")` took ~9.7 s; the same shape at n=8000 did not finish within a 30 s cap. One crafted syllabus line is a denial-of-service before any model call.
+- Fixed: switched to possessive quantifiers (`\s*+\d*+\s*+`) — the same language with no backtracking; the n=2000 input now parses in ~0.5 ms with output unchanged (`["week x"]`). Dropped the redundant trailing `\s*` from the `llm.py` JSON-fence regex (the captured group is `.strip()`-ed at the call site) and made its leading run possessive. Added `test_whitespace_heavy_line_does_not_stall_parser`, which fails on the old regex and passes now. Backend suite 184 passed (+1).
+- Also seen, not fixed: issue #44 (sources-slide provenance) is already fixed on `main`; the issue is left open because it is not mine to close.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment.
+
 ## 2026-12-10 — evaluation CLI accepted any `--out` and any `--base-url` (S8707, S8703)
 
 - Baseline: `make test` 178 backend + 76 harness passed, `make mock-eval` 12/12, `npm run build` and `tsc --noEmit` exit 0
