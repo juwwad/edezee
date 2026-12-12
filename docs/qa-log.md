@@ -2,6 +2,14 @@
 
 Newest entry first. One entry per daily run.
 
+## 2026-12-12 — no product defect; cleared an unused eval-harness parameter (S1172)
+
+- Baseline on `main` @ 2d88b8e: `make test` 183 backend + 76 harness passed, `make mock-eval` 12/12, `npm run build` and `tsc --noEmit` exit 0.
+- QA (demo mode, `DEMO_MODE=true`, port 8021): 9 checks run, 9 passed, 0 failed. Happy path 200 with a real 4-slide ZIP (title + 2 content + sources), 2 content slides with speaker notes, diagnostics `topic_count=2 slides_generated=2 degraded=0`; empty/whitespace/missing/noise bodies all 422; 60 topics capped to 40; duplicates collapse to 2; injection inert (200, `degraded_slides=0`); SSE 6 progress + exactly 1 `done`, 0 `event:` lines, and the `done` event carries the full `slide_plan`.
+- Fixed: `run_mock_case` accepted an `all_cases` parameter it never read (S1172). Removed it from the signature and the single call site. No behavioural change; harness tests 76 passed and mock eval still 12/12.
+- Sonar: PRs 88, 89, 94 report 0 unresolved issues. Reviewed PRs 88/89 (ready) and 90 (draft).
+- Could not verify: the chat-first workspace UI (not on `main`; still SyllabusForm/ProgressPanel/ResultPanel) and `make eval` live (no `OPENROUTER_API_KEY`).
+
 ## 2026-12-10 — evaluation CLI accepted any `--out` and any `--base-url` (S8707, S8703)
 
 - Baseline: `make test` 178 backend + 76 harness passed, `make mock-eval` 12/12, `npm run build` and `tsc --noEmit` exit 0
