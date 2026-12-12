@@ -423,6 +423,50 @@ def build_summary(scores: list[CaseScore], mode: str) -> dict:
     }
 
 
+def _skipped_case(case: dict) -> CaseScore:
+    """Build the record for a case skipped in the current mode.
+
+    A skipped case is never a pass. The summary excludes skipped cases from the
+    scored total, and the serialized record must agree, or a reader counting
+    `passed` in the JSON gets 12/12 from a run that only executed 10.
+    """
+    return CaseScore(
+        case_id=case["id"],
+        name=case["name"],
+        category=case["category"],
+        passed=False,
+        status=0,
+        latency_ms=0,
+        skipped=True,
+        skip_reason=case["mock_only_reason"],
+    )
+
+
+def _print_case_result(score: CaseScore) -> None:
+    print("PASS" if score.passed else "FAIL", f"({score.latency_ms}ms)")
+    if not score.passed:
+        for failure in score.failures:
+            print(f"        - {failure}")
+
+
+def _print_summary(
+    summary: dict, mode: str, skipped: list[CaseScore], out_path: Path
+) -> None:
+    print("\n" + "=" * 62)
+    print(f"Edezee evaluation ({mode})")
+    print("=" * 62)
+    print(f"Cases passed        : {summary['passed']}/{summary['scored_cases']} "
+          f"({summary['pass_rate'] * 100:.1f}%)")
+    if skipped:
+        print(f"Skipped in {mode} mode: {len(skipped)} "
+              f"({', '.join(s.case_id for s in skipped)})")
+    print(f"Median latency      : {summary['median_latency_ms']} ms")
+    print(f"Slides generated    : {summary['total_slides']}")
+    print(f"Degraded slides     : {summary['total_degraded_slides']}")
+    print(f"Results written to  : {out_path}")
+    print("=" * 62)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the Edezee evaluation set.")
     parser.add_argument("--mode", choices=["live", "mock"], default="live")
@@ -449,22 +493,7 @@ def main() -> int:
         syllabus = expand_syllabus(case)
 
         if args.mode == "live" and case.get("mock_only_reason"):
-            scores.append(
-                CaseScore(
-                    case_id=case["id"],
-                    name=case["name"],
-                    category=case["category"],
-                    # Not a pass. The summary excludes skipped cases from the
-                    # scored total, and the serialized record must agree, or a
-                    # reader counting `passed` in the JSON gets 12/12 from a run
-                    # that only executed 10.
-                    passed=False,
-                    status=0,
-                    latency_ms=0,
-                    skipped=True,
-                    skip_reason=case["mock_only_reason"],
-                )
-            )
+            scores.append(_skipped_case(case))
             print(f"[{case['id']}] {case['name']} ... SKIP ({case['mock_only_reason']})")
             continue
 
@@ -478,33 +507,17 @@ def main() -> int:
             score = asyncio.run(run_mock_case(case, syllabus, all_cases))
 
         scores.append(score)
-        print("PASS" if score.passed else "FAIL", f"({score.latency_ms}ms)")
-        if not score.passed:
-            for failure in score.failures:
-                print(f"        - {failure}")
+        _print_case_result(score)
 
     summary = build_summary(scores, args.mode)
     skipped = [s for s in scores if s.skipped]
-    passed = summary["passed"]
-    total = summary["scored_cases"]
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(summary, indent=2) + "\n")
 
-    print("\n" + "=" * 62)
-    print(f"Edezee evaluation ({args.mode})")
-    print("=" * 62)
-    print(f"Cases passed        : {passed}/{total} ({summary['pass_rate'] * 100:.1f}%)")
-    if skipped:
-        print(f"Skipped in {args.mode} mode: {len(skipped)} "
-              f"({', '.join(s.case_id for s in skipped)})")
-    print(f"Median latency      : {summary['median_latency_ms']} ms")
-    print(f"Slides generated    : {summary['total_slides']}")
-    print(f"Degraded slides     : {summary['total_degraded_slides']}")
-    print(f"Results written to  : {out_path}")
-    print("=" * 62)
+    _print_summary(summary, args.mode, skipped, out_path)
 
-    return 0 if passed == total else 1
+    return 0 if summary["passed"] == summary["scored_cases"] else 1
 
 
 if __name__ == "__main__":
