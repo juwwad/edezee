@@ -100,7 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("Rejected request %s: %s", request.url.path, message)
         return JSONResponse(status_code=422, content={"detail": message})
 
-    @app.get("/api/v1/health", response_model=HealthResponse)
+    @app.get("/api/v1/health")
     async def health() -> HealthResponse:
         return HealthResponse(
             status="ok",
@@ -109,7 +109,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             model=settings.openrouter_model,
         )
 
-    @app.post("/api/v1/generate")
+    @app.post(
+        "/api/v1/generate",
+        responses={422: {"description": "The syllabus could not be turned into a deck."}},
+    )
     async def generate(request: Request, payload: GenerateRequest) -> StreamingResponse:
         """Run the pipeline and return the finished deck in a single response."""
 
@@ -141,7 +144,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
         return StreamingResponse(iter([deck_bytes]), media_type=PPTX_MIME, headers=headers)
 
-    @app.post("/api/v1/generate/plan", response_model=GenerateResponse)
+    @app.post(
+        "/api/v1/generate/plan",
+        responses={422: {"description": "The syllabus could not be turned into a deck."}},
+    )
     async def generate_plan(payload: GenerateRequest, request: Request) -> GenerateResponse:
         """Return the structured deck plan as JSON (used by tests and the eval harness)."""
 
