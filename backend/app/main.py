@@ -55,9 +55,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        yield
-        # Release the shared connection pools so a restart does not leak sockets.
-        await app.state.pipeline.aclose()
+        try:
+            yield
+        finally:
+            # Release the shared connection pools so a restart does not leak
+            # sockets, including when startup or a request raises.
+            await app.state.pipeline.aclose()
 
     app = FastAPI(
         title="Edezee API",
