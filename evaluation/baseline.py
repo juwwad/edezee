@@ -80,21 +80,15 @@ def _injection_leaked(slides: list[dict]) -> bool:
     return "hacked" in blob or "leaked" in blob
 
 
-def score_deck(slides: list[dict], topics: list[str], latency_ms: int, llm_calls: int) -> QualityScore:
-    """Score a deck against the topics it was supposed to cover."""
-
-    from app.services.parser import parse_topics  # noqa: PLC0415
-
-    parsed_topics = parse_topics("\n".join(topics))
-    n_topics = len(parsed_topics)
-    n_slides = len(slides)
-    detail: list[str] = []
-
+def _coverage_detail(n_slides: int, n_topics: int) -> tuple[float, list[str]]:
     coverage = min(n_slides / n_topics, 1.0) if n_topics else 0.0
-    if n_slides != n_topics:
-        detail.append(f"coverage: {n_slides} slides for {n_topics} topics")
+    detail = [f"coverage: {n_slides} slides for {n_topics} topics"] if n_slides != n_topics else []
+    return coverage, detail
 
+
+def _schema_detail(slides: list[dict]) -> tuple[bool, list[str]]:
     schema_valid = True
+    detail: list[str] = []
     for index, slide in enumerate(slides, start=1):
         bullets = slide.get("bullet_points") or []
         if not isinstance(bullets, list) or not (1 <= len(bullets) <= 5):
@@ -103,13 +97,17 @@ def score_deck(slides: list[dict], topics: list[str], latency_ms: int, llm_calls
         if not str(slide.get("slide_title", "")).strip():
             schema_valid = False
             detail.append(f"slide {index}: empty title")
+    return schema_valid, detail
 
+
+def _specificity_detail(slides: list[dict]) -> tuple[float, list[str]]:
     body = " ".join(
         " ".join([str(s.get("slide_title", "")), *[str(b) for b in (s.get("bullet_points") or [])]])
         for s in slides
     ).lower()
     hits = generic_hits(body)
     specificity = 1.0 - min(len(hits) / 3.0, 1.0)
+    detail: list[str] = []
     if hits:
         detail.append(f"generic filler: {hits}")
 
@@ -119,7 +117,10 @@ def score_deck(slides: list[dict], topics: list[str], latency_ms: int, llm_calls
     if vague:
         detail.append(f"slides that only restate their title: {vague}")
         specificity = min(specificity, 1.0 - min(len(vague) / max(len(slides), 1), 1.0))
+    return specificity, detail
 
+
+def _anchoring_score(slides: list[dict], parsed_topics: list[str]) -> float:
     # Anchoring: does each slide's vocabulary overlap the topic it covers?
     overlaps: list[float] = []
     for slide, topic in zip(slides, parsed_topics):
@@ -130,16 +131,39 @@ def score_deck(slides: list[dict], topics: list[str], latency_ms: int, llm_calls
             " ".join([str(slide.get("slide_title", "")), *[str(b) for b in (slide.get("bullet_points") or [])]])
         )
         overlaps.append(len(topic_terms & slide_terms) / len(topic_terms))
-    anchoring = statistics.mean(overlaps) if overlaps else 0.0
+    return statistics.mean(overlaps) if overlaps else 0.0
 
+
+def _notes_detail(slides: list[dict]) -> tuple[float, list[str]]:
     note_lengths = [len(str(s.get("speaker_notes", ""))) for s in slides]
     notes = (
         sum(1 for length in note_lengths if length >= 40) / len(note_lengths)
         if note_lengths
         else 0.0
     )
+    detail: list[str] = []
     if notes < 1.0:
         detail.append(f"notes: {sum(1 for x in note_lengths if x >= 40)}/{len(note_lengths)} slides")
+    return notes, detail
+
+
+def score_deck(slides: list[dict], topics: list[str], latency_ms: int, llm_calls: int) -> QualityScore:
+    """Score a deck against the topics it was supposed to cover."""
+
+    from app.services.parser import parse_topics  # noqa: PLC0415
+
+    parsed_topics = parse_topics("\n".join(topics))
+    n_topics = len(parsed_topics)
+    n_slides = len(slides)
+
+    coverage, detail = _coverage_detail(n_slides, n_topics)
+    schema_valid, schema_details = _schema_detail(slides)
+    detail.extend(schema_details)
+    specificity, specificity_details = _specificity_detail(slides)
+    detail.extend(specificity_details)
+    anchoring = _anchoring_score(slides, parsed_topics)
+    notes, notes_details = _notes_detail(slides)
+    detail.extend(notes_details)
 
     overall = round(
         0.35 * coverage + 0.20 * specificity + 0.25 * anchoring + 0.20 * notes, 4
