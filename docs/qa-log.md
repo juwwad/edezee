@@ -2,14 +2,13 @@
 
 Newest entry first. One entry per daily run.
 
-## 2026-12-11 — Markdown markers reached the slide title
+## 2026-12-10 — evaluation CLI accepted any `--out` and any `--base-url` (S8707, S8703)
 
-- Baseline: `make test` 181 backend + 56 harness passed (178 before this change), `make mock-eval` 12/12, `npm run build` exit 0, `tsc --noEmit` exit 0.
-- QA: 9 checks run, 9 passed, 0 failed (happy path 200 with a 4-slide deck; diagnostics agree; notes present; 422 on empty/whitespace/missing/noise; 60 topics -> 200 capped at 40; duplicates -> topic_count 2; injection inert at 200/2/0; SSE 6 progress + exactly 1 done, 0 `event:` lines). Plus a 60-topic and a 3,003-character single-topic run, both 200.
-- Found: a syllabus pasted from Markdown kept its decoration. `parse_topics("## Week 1: Foundations\n- What is RAG?")` returned `['## Week 1: Foundations', 'What is RAG?']`, so the slide title was `## Week 1: Foundations`; `**Chunking strategies**` kept its asterisks. The UI promises "Numbering, bullets and week headers are all fine."
-- Fixed: ATX heading markers are stripped before the enumerator, a balanced `**...**` pair is unwrapped after it. Markdown now parses identically to the same syllabus in plain text. `C# basics` and `**kwargs` are untouched. Three tests added; after the fix the API returns slide titles `Foundations`, `What is RAG`, `Chunking strategies`.
-- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY`; the chat-first workspace UI — still not on `main` (roadmap #61-69). The v1 form renders (production build, `chromium --headless --dump-dom`, 200) but typing a syllabus and clicking Generate cannot be driven headlessly here (no Playwright/CDP).
-- Open PRs at session start: #89, #88, #87, #85, #83 (non-draft), #90, #86, #84 (draft). All report 0 unresolved SonarCloud issues.
+- Baseline: `make test` 178 backend + 76 harness passed, `make mock-eval` 12/12, `npm run build` and `tsc --noEmit` exit 0
+- QA: 10 checks run, 10 passed, 0 failed
+- Found: `evaluation/run_eval.py` and `evaluation/baseline.py` wrote wherever `--out` pointed, and live mode sent its request to any `--base-url`. Evidence on `main`: `run_eval.py --mode mock --out /tmp/prefix-escaped.json` wrote 8638 bytes outside `evaluation/results`; `run_eval.py --mode live --base-url http://169.254.169.254` opened a connection to the link-local metadata address and hung until killed.
+- Fixed: new `evaluation/arg_safety.py`. `--out` must resolve inside `evaluation/results` unless `EVAL_OUTPUT_ROOT` names another root; `--base-url` must be http(s) on a loopback host unless `EVAL_ALLOWED_HOSTS` names it. Both scripts exit 2 with a plain message before touching the filesystem or network. 19 tests added in `harness_tests/test_arg_safety.py`, including subprocess runs of both scripts; `test_run_eval.py` names a temporary root so its artifact test still exercises the real runner.
+- Could not verify: `make eval` (live) - no `OPENROUTER_API_KEY` in the environment or `backend/.env`.
 
 ## 2026-12-07 — frontend build stops on the Next.js security nudge
 

@@ -1,62 +1,53 @@
 # Edezee - Project State & Memory
 
 ## Current Status
-- **Phase:** Phase 6 (Handoff & Documentation) — the build is complete; the
-  remaining work is the demo video and the final submission.
-- **Overall State:** The system runs end to end. 64 backend tests and 35
-  evaluation-harness tests pass. The offline evaluation gate passes 12/12;
-  the live gate passes 10/10 executed cases (2 skipped by design).
-- **Submission deadline:** Friday 30 October 2026.
+- **Phase:** v2 - public beta. The v1 build is complete and shipped.
+- **Scope:** v2 adds a chat-first workspace, accounts, persistence and
+  bring-your-own model. The decision and its non-goals live in
+  `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
+  v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
+- **Quality gate (green as of 2026-12-09):** 178 backend + 56 harness tests,
+  `make mock-eval` 12/12, frontend build OK on retry, `tsc --noEmit` OK.
 
-## Completed Tasks
-- [x] Define Project Requirements (`requirements.md`)
-- [x] Define Technical Architecture (`architecture.md`)
-- [x] Define Design Tokens & UI/UX (`design.md`)
-- [x] Define Contribution Rules (`rules.md`)
-- [x] Define Build Phases (`phases.md`)
-- [x] Phase 1 — Scaffolding: FastAPI backend + Next.js frontend in a monorepo
-- [x] Phase 2 — LLM pipeline with a strict JSON contract and repair paths
-- [x] Phase 3 — PPTX compiler (16:9, Arial, 24pt body floor, max 5 bullets)
-- [x] Phase 4 — UI integration with SSE streaming and file download
-- [x] Phase 5 — Hardening: per-topic fallback, provenance tags, plain-language errors
-- [x] Phase 6 — Documentation: README, architecture, runbook, case study,
-      AI collaboration note
-- [x] Evaluation package: 12 cases, baseline comparison, failure analysis
-      (`docs/evaluation.md`)
-- [x] Baseline harness hardened: records hard failures, injection leaks, and
-      runs at multiple syllabus sizes (`--topics`, `--arm`)
+## Roadmap (epics)
+- **#54** Chat-first workspace redesign (UI).
+- **#55** Public beta launch readiness (infra, auth, persistence, quotas, legal).
+- **#56** Model connectivity - BYO provider, API and MCP.
+- Child `roadmap` issues #58-#82 hang off these. ADR #57 unblocks all of them.
+
+## v1 - completed
+- Sequential pipeline: one model call per topic, per-topic placeholder fallback,
+  optional research, per-slide `grounding`. All architecture invariants still
+  hold (see `AGENTS.md`).
+- Evaluation harness (12 cases) and baseline comparison are in `evaluation/`.
+
+## Invariants that did NOT change in v2
+One model call per topic; a deck always finishes; research is optional;
+`grounding` is always set; HTTP clients are pooled; bullets are trimmed, never
+rejected.
+
+## New v2 invariants
+Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
+its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. Record the five-minute demo (problem, baseline, live flow, failure handling,
-   results, limitation).
-2. Submit.
+1. **ADR is in PR #83 (`docs/57-v2-scope-adr`), open, CI green, not yet
+   merged.** Until #83 merges, `main` still has the v1 "no new scope" rules, so
+   the next feature run must first check whether #83 merged; if not, it should
+   not start feature work (or should merge-main into its branch and confirm the
+   ADR is present).
+2. Once #83 is merged, implement the child `roadmap` issues in dependency order
+   (UI follows #61, persistence follows #70, model work follows #77).
+3. Keep `make mock-eval` at 12/12 on every PR. Baseline on 2026-12-09:
+   178 backend + 56 harness, mock 12/12, `tsc` OK, build OK on retry (first run
+   stops on the Next.js security nudge — PR #53 bumps Next to 16.4.6 to fix it).
 
-## Measured Results (2026-10-27)
+## Last run (2026-12-09)
+Wrote ADR 0001 and updated the scope docs; opened PR #83 (Closes #57).
+Reviewed PRs #52 (stale test counts) and #53 (Next 16.4.6) — both green, no
+blocking issues. No new defect filed (the only doc drift seen is already fixed
+by #52).
 
-Baseline comparison, same model, same syllabi, one injected topic each
-(`evaluation/results/baseline.json`):
-
-| Metric | Naive one prompt | Edezee |
-| --- | --- | --- |
-| Mean overall | 0.9462 | 0.9504 |
-| Mean coverage | 0.9744 | 1.0000 |
-| Mean latency | 28.3 s | 81.7 s |
-| Mean model calls | 1 | 8 |
-| Injection leaks (3 runs) | 1 | 0 |
-
-- Quality is roughly tied at small sizes; the naive prompt scored *higher* at 6
-  topics on anchoring. The real differences are coverage at scale, injection
-  resistance, and hard failure (truncated JSON at 101 topics).
-- Do not claim Edezee writes better content. Both arms use the same model. The
-  claim is structural reliability and bounded failure.
-
-## Active Context & Hand-off Notes
-- **Core Directive:** Edezee is a sequential pipeline, NOT a chatbot. Do not
-  build chat UI elements.
-- **Architectural Boundary:** The Next.js frontend handles state and UX; the
-  FastAPI backend does all heavy lifting (LLM orchestration, file generation).
-- **Agent Instruction:** Update this file whenever a phase from `phases.md`
-  completes, so context is never lost between sessions or hand-offs.
-- **Authoritative docs:** `requirements.md` §5 lists the non-goals. `design.md`
-  fixes the slide geometry and font sizes. `AGENTS.md` lists the architecture
-  invariants and the commands to verify a change.
+## Authoritative docs
+`requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
+(workspace), `architecture.md`, `rules.md`, and `docs/adr/0001-v2-workspace-scope.md`.

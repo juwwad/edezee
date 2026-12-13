@@ -379,23 +379,24 @@ def test_keeps_roman_numeral_standards_intact():
     assert parse_topics("X.509 certificates") == ["X.509 certificates"]
 
 
-def test_markdown_heading_parses_like_plain_text():
-    # A syllabus pasted from Markdown must parse the same as the same syllabus
-    # in plain text: "## Week 1: Foundations" reached the deck as a slide title
-    # with the hashes still in it.
-    markdown = "## Week 1: Foundations\n- What is RAG?\n- Chunking strategies"
-    plain = "Week 1: Foundations\n- What is RAG?\n- Chunking strategies"
-    assert parse_topics(markdown) == parse_topics(plain)
-    assert parse_topics(markdown) == ["Foundations", "What is RAG?", "Chunking strategies"]
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("Mitosis; Meiosis | Genetics", ["Mitosis", "Meiosis", "Genetics"]),
+        ("  Mitosis  ;  Meiosis  ", ["Mitosis", "Meiosis"]),
+        ("Mitosis; ;Meiosis", ["Mitosis", "Meiosis"]),
+        ("Mitosis |", ["Mitosis"]),
+    ],
+)
+def test_separator_split_absorbs_surrounding_whitespace(line, expected):
+    # The split on ';' and '|' absorbs the whitespace around a separator, so a
+    # padded or doubled separator never yields a topic of spaces, and a
+    # trailing separator yields no empty topic.
+    assert parse_topics(line) == expected
 
 
-def test_markdown_bold_is_unwrapped():
-    assert parse_topics("**Chunking strategies**") == ["Chunking strategies"]
-    assert parse_topics("1. **Chunking strategies**") == ["Chunking strategies"]
-
-
-def test_keeps_hash_and_unbalanced_asterisks_inside_topic():
-    # "C#" and "**kwargs" are part of the topic; only heading markers and a
-    # balanced bold pair are decoration.
-    assert parse_topics("1. C# basics") == ["C# basics"]
-    assert parse_topics("1. **kwargs unpacking") == ["**kwargs unpacking"]
+def test_does_not_split_a_long_prose_line():
+    # Past 400 characters a line is prose, not a list. Splitting it would
+    # invent topics, so the whole line stays one topic.
+    line = "a" * 500 + "; b"
+    assert parse_topics(line) == [line]

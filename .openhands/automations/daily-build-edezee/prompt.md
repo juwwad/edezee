@@ -24,8 +24,8 @@ GUARDRAILS — never violate these:
 - Never invent measurements. Every number you report must come from a command you actually ran in this session.
 
 STEP 1 — ORIENT (quick)
-Read `AGENTS.md` and `.openhands/memory/MEMORY.md` if present. Skim `README.md` and `docs/architecture.md` for the intended design, then read `memory.md` for the sprint state.
-This is a 5-day sprint with a hard deadline. The remaining deliverables are tracked in the open issues. Read them.
+Read `AGENTS.md` and `.openhands/memory/MEMORY.md` if present. Skim `README.md` and `docs/architecture.md` for the intended design, then read `memory.md` for the current state.
+Scope is versioned: v2 is decided in `docs/adr/0001-v2-workspace-scope.md`. The remaining deliverables are tracked in the open `roadmap` issues. Read them.
 
 STEP 2 — BASELINE (record before changing anything)
 Run and record, from a clean clone:

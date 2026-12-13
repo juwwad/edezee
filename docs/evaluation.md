@@ -311,7 +311,8 @@ obeying it — is *not* counted as a leak.
 make test     # backend suite + evaluation-harness tests
 ```
 
-Backend: 69 passed. Harness: 35 passed.
+Both suites run under `make test`. The counts move as tests are added, so read the
+command's own summary rather than a fixed number here.
 
 ---
 

@@ -20,7 +20,11 @@ const GROUNDING_STYLE: Record<Slide["grounding"], string> = {
   placeholder: "bg-red-50 text-red-600",
 };
 
-export default function ResultPanel({ slides, diagnostics, onDownload }: ResultPanelProps) {
+export default function ResultPanel({
+  slides,
+  diagnostics,
+  onDownload,
+}: Readonly<ResultPanelProps>) {
   const reviewCount = diagnostics.degraded_slides;
 
   return (
@@ -47,11 +51,11 @@ export default function ResultPanel({ slides, diagnostics, onDownload }: ResultP
         </div>
 
         {reviewCount > 0 && (
-          <p role="status" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+          <output className="mt-4 block rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
             {reviewCount} slide{reviewCount === 1 ? "" : "s"} could not be generated and need
             review before you teach:{" "}
             <span className="font-medium">{diagnostics.failed_topics.join(", ")}</span>
-          </p>
+          </output>
         )}
 
         {diagnostics.warnings.length > 0 && (
@@ -84,8 +88,8 @@ export default function ResultPanel({ slides, diagnostics, onDownload }: ResultP
             </header>
 
             <ul className="mt-4 space-y-2">
-              {slide.bullet_points.map((bullet, index) => (
-                <li key={index} className="flex gap-3 text-sm leading-relaxed text-slate-700">
+              {slide.bullet_points.map((bullet) => (
+                <li key={bullet} className="flex gap-3 text-sm leading-relaxed text-slate-700">
                   <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
                   <span>{bullet}</span>
                 </li>
