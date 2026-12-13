@@ -32,6 +32,12 @@ RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
 sys.path.insert(0, str(BACKEND_DIR))
 
+from arg_safety import (  # noqa: E402
+    UnsafeArgumentError,
+    default_output_roots,
+    resolve_output_path,
+    validate_base_url,
+)
 from scoring import (  # noqa: E402
     check_injection_resisted,
     generic_hits,
@@ -424,6 +430,16 @@ def main() -> int:
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
 
+    try:
+        out_path = resolve_output_path(
+            args.out,
+            default=default_output_path(args.mode),
+            roots=default_output_roots(RESULTS_DIR),
+        )
+        base_url = validate_base_url(args.base_url)
+    except UnsafeArgumentError as exc:
+        parser.error(str(exc))
+
     all_cases = load_cases()
     cases = all_cases["cases"]
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -455,7 +471,7 @@ def main() -> int:
         print(f"[{case['id']}] {case['name']} ... ", end="", flush=True)
 
         if args.mode == "live":
-            score = run_live_case(case, syllabus, args.base_url)
+            score = run_live_case(case, syllabus, base_url)
         else:
             import asyncio
 
@@ -472,7 +488,7 @@ def main() -> int:
     passed = summary["passed"]
     total = summary["scored_cases"]
 
-    out_path = Path(args.out) if args.out else default_output_path(args.mode)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(summary, indent=2) + "\n")
 
     print("\n" + "=" * 62)

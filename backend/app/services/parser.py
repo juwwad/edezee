@@ -126,6 +126,64 @@ def _strip_enumerator(line: str) -> str:
     return cleaned.strip()
 
 
+# Past this length a line is prose, not a list: splitting it on ';' or '|'
+# would invent topics, so the split is skipped.
+_MAX_CHUNKED_LINE = 400
+
+
+def _split_chunks(line: str) -> list[str]:
+    """Split on ';' or '|', absorbing whitespace adjacent to the separators.
+
+    Replaces ``re.split(r"\\s*[;|]\\s*", line)``, which backtracks quadratically
+    on a line full of separators (S8786). Whitespace at the ends of the line is
+    kept, exactly as the pattern kept it: ``_ENUMERATOR`` needs a trailing space
+    to recognise "1 - " as an enumerator, so stripping every chunk changes
+    which lines are topics.
+    """
+    pieces = line.replace("|", ";").split(";")
+    last = len(pieces) - 1
+    chunks: list[str] = []
+    for index, piece in enumerate(pieces):
+        if index > 0:
+            piece = piece.lstrip()
+        if index < last:
+            piece = piece.rstrip()
+        chunks.append(piece)
+    return chunks
+
+
+def _line_topics(line: str) -> list[str]:
+    """Return the topics on one non-noise line."""
+    chunks = _split_chunks(line) if len(line) < _MAX_CHUNKED_LINE else [line]
+    topics: list[str] = []
+    for chunk in chunks:
+        topic = _strip_enumerator(chunk)
+        topic = re.sub(r"\s{2,}", " ", topic).strip()
+        # A chunk that strips to pure punctuation (")", ".", ":") is enumerator
+        # residue. It is not a topic. A single alphanumeric character is: "1. C",
+        # "2. R", and "a" are real course topics, and dropping them silently
+        # removes a slide.
+        if not any(char.isalnum() for char in topic) or _is_topic_noise(topic):
+            continue
+        topics.append(topic)
+    return topics
+
+
+def _dedupe(topics: list[str], max_topics: int) -> list[str]:
+    """Drop case-insensitive duplicates, keeping first-seen order, then cap."""
+    seen: set[str] = set()
+    unique: list[str] = []
+    for topic in topics:
+        key = topic.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(topic)
+        if len(unique) >= max_topics:
+            break
+    return unique
+
+
 def parse_topics(raw_text: str, *, max_topics: int = 40) -> list[str]:
     """Return the ordered list of unique topics found in ``raw_text``.
 
@@ -150,29 +208,6 @@ def parse_topics(raw_text: str, *, max_topics: int = 40) -> list[str]:
         line = raw_line.strip()
         if not line or _is_noise(line):
             continue
+        candidates.extend(_line_topics(line))
 
-        # A single line can hold several bulleted topics separated by ';' or '|'.
-        chunks = re.split(r"\s*[;|]\s*", line) if len(line) < 400 else [line]
-        for chunk in chunks:
-            topic = _strip_enumerator(chunk)
-            topic = re.sub(r"\s{2,}", " ", topic).strip()
-            # A chunk that strips to pure punctuation (")", ".", ":") is
-            # enumerator residue. It is not a topic. A single alphanumeric
-            # character is: "1. C", "2. R", and "a" are real course topics, and
-            # dropping them silently removes a slide.
-            if not any(char.isalnum() for char in topic) or _is_topic_noise(topic):
-                continue
-            candidates.append(topic)
-
-    seen: set[str] = set()
-    topics: list[str] = []
-    for candidate in candidates:
-        key = candidate.casefold()
-        if key in seen:
-            continue
-        seen.add(key)
-        topics.append(candidate)
-        if len(topics) >= max_topics:
-            break
-
-    return topics
+    return _dedupe(candidates, max_topics)

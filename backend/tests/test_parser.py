@@ -377,3 +377,26 @@ def test_keeps_roman_numeral_standards_intact():
     # "X.509" is a standard name, not an enumerator: the dot is followed by a
     # digit, not a space and a capitalised word.
     assert parse_topics("X.509 certificates") == ["X.509 certificates"]
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("Mitosis; Meiosis | Genetics", ["Mitosis", "Meiosis", "Genetics"]),
+        ("  Mitosis  ;  Meiosis  ", ["Mitosis", "Meiosis"]),
+        ("Mitosis; ;Meiosis", ["Mitosis", "Meiosis"]),
+        ("Mitosis |", ["Mitosis"]),
+    ],
+)
+def test_separator_split_absorbs_surrounding_whitespace(line, expected):
+    # The split on ';' and '|' absorbs the whitespace around a separator, so a
+    # padded or doubled separator never yields a topic of spaces, and a
+    # trailing separator yields no empty topic.
+    assert parse_topics(line) == expected
+
+
+def test_does_not_split_a_long_prose_line():
+    # Past 400 characters a line is prose, not a list. Splitting it would
+    # invent topics, so the whole line stays one topic.
+    line = "a" * 500 + "; b"
+    assert parse_topics(line) == [line]

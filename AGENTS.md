@@ -10,7 +10,9 @@ Edezee turns a course syllabus into a PowerPoint deck. FastAPI backend in
 The project was built in a five-day sprint. `memory.md` in the repo root holds the
 current sprint state. `proposal.md`, `requirements.md`, `architecture.md`,
 `design.md`, and `rules.md` are the original specification and are authoritative
-on intent. `docs/` holds the as-built documentation.
+on intent. `docs/` holds the as-built documentation. Scope is versioned: the v2
+scope change is decided in `docs/adr/0001-v2-workspace-scope.md`, which
+supersedes the v1 non-goals (chat, accounts, persistence are now in scope).
 
 ## Commands
 
@@ -45,8 +47,11 @@ backend/.venv/bin/python evaluation/baseline.py                # needs OPENROUTE
 - **Tests exercise real code.** Do not mock the pipeline, the parser, the
   validator, or the PPTX writer. Scripted HTTP transports are the only acceptable
   mock, and only at the network boundary.
-- **No new scope.** `requirements.md` §5 lists the non-goals. Do not add accounts,
-  persistence, layout options, or a chat interface.
+- **Scope is versioned.** `docs/adr/0001-v2-workspace-scope.md` decides what is
+  in and out of scope. Do not add work outside the current ADR and the open
+  `roadmap` issues. The v2 non-goals (`requirements.md` §5) still rule out a
+  general chatbot, a theme editor, LMS integration, real-time collaboration and
+  billing.
 - **Semantic commits.** `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
 
 ## Architecture invariants
@@ -65,6 +70,16 @@ Breaking any of these silently degrades quality, and the tests may still pass.
    reuse one client. Creating a client per call adds a TLS handshake per topic.
 6. **Bullets are trimmed, never rejected.** Overflow past 5 bullets is trimmed by a
    validator. Do not reintroduce `max_length` on `bullet_points`.
+
+### v2 invariants (from ADR 0001)
+
+7. **Per-user isolation.** Every conversation, deck and stored key is scoped to
+   one user; no query may return another user's data.
+8. **Keys are encrypted at rest.** A BYO provider key is encrypted, never logged,
+   never returned to the browser, and revocable. Secrets live in the platform
+   secret store, never in the repo or the client bundle.
+9. **Every slide names its model.** v2 adds which model produced a slide,
+   alongside the existing `grounding` value - never instead of it.
 
 ## Where to make a change
 
