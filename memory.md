@@ -6,8 +6,8 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-09):** 178 backend + 56 harness tests,
-  `make mock-eval` 12/12, frontend build OK on retry, `tsc --noEmit` OK.
+- **Quality gate (green as of 2026-12-12):** 184 backend + 76 harness tests,
+  `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
 - **#54** Chat-first workspace redesign (UI).
@@ -31,22 +31,24 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. **ADR is in PR #83 (`docs/57-v2-scope-adr`), open, CI green, not yet
-   merged.** Until #83 merges, `main` still has the v1 "no new scope" rules, so
-   the next feature run must first check whether #83 merged; if not, it should
-   not start feature work (or should merge-main into its branch and confirm the
-   ADR is present).
-2. Once #83 is merged, implement the child `roadmap` issues in dependency order
-   (UI follows #61, persistence follows #70, model work follows #77).
-3. Keep `make mock-eval` at 12/12 on every PR. Baseline on 2026-12-09:
-   178 backend + 56 harness, mock 12/12, `tsc` OK, build OK on retry (first run
-   stops on the Next.js security nudge — PR #53 bumps Next to 16.4.6 to fix it).
+1. **ADR 0001 is merged** (`docs/adr/0001-v2-workspace-scope.md` on `main`), so
+   feature work is unblocked. Implement child `roadmap` issues in dependency
+   order: UI follows #61 (app shell), persistence follows #70, model follows #77.
+   #58 depends on conversational endpoints + persistence; most UI issues depend
+   on #61, which is large — slice it (tokens + shell first) rather than one PR.
+2. Open PRs at 2026-12-12: #93 (this run, ReDoS), #88/#89/#90/#92 (Sonar fixes),
+   #91 (parser markdown markers, draft). Several Sonar items are in flight; check
+   before picking a #59 item to avoid duplicate work.
+3. Keep `make mock-eval` at 12/12. Baseline 2026-12-12: 184 backend + 76
+   harness, mock 12/12, `tsc` OK, build OK.
 
-## Last run (2026-12-09)
-Wrote ADR 0001 and updated the scope docs; opened PR #83 (Closes #57).
-Reviewed PRs #52 (stale test counts) and #53 (Next 16.4.6) — both green, no
-blocking issues. No new defect filed (the only doc drift seen is already fixed
-by #52).
+## Last run (2026-12-12)
+Fixed a real ReDoS (issue #59, `python:S8786`): the structural-heading regex in
+`parser.py` stalled `parse_topics` ~9.7 s on one line of 2000 spaces; switched to
+possessive quantifiers (~0.5 ms, same behaviour). Also hardened the `llm.py`
+JSON-fence regex. Opened PR #93. Baseline 184/76, mock 12/12, tsc 0.
+Issue #44 (sources-slide provenance) is already fixed on `main` — left open,
+not mine to close.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
