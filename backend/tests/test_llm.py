@@ -286,7 +286,8 @@ async def test_connection_pool_is_reused_across_topics():
     await service.draft_topic("Topic two", depth=Depth.HIGH_LEVEL)
 
     assert service._client is pooled, "the HTTP client was rebuilt between calls"
-    assert pooled is not None and not pooled.is_closed
+    assert pooled is not None
+    assert not pooled.is_closed
     assert len(transport.requests) == 2
 
 
@@ -295,4 +296,5 @@ async def test_aclose_is_safe_for_injected_clients():
     """A test-injected client is not owned by the service, so aclose must not close it."""
     service, _ = build_service([llm_response(VALID)])
     await service.aclose()
-    assert service._client is not None and not service._client.is_closed
+    assert service._client is not None
+    assert not service._client.is_closed
