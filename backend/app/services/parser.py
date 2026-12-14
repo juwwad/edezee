@@ -27,8 +27,12 @@ _ENUMERATOR_HEADER_WORDS = rf"{_HEADER_WORDS}|topic"
 # and "1. Chapter 1" is a topic ("Vague, terse topic names", TC-03), not a
 # heading.
 _STRUCTURAL_PATTERNS = [
-    re.compile(r"^(week|module|unit|lesson|session|day|class|part|section)\s*\d*\s*[:.\-–]?\s*$", re.I),
-    re.compile(r"^(syllabus|course|outline|schedule|topics?|contents?|overview)\s*[:.\-–]?\s*$", re.I),
+    # Possessive quantifiers: adjacent whitespace runs separated only by an
+    # optional digit group backtrack quadratically, so one crafted syllabus
+    # line ("week" + thousands of spaces + a letter) can stall the parser. The
+    # possessive form accepts the same headings without backtracking.
+    re.compile(r"^(week|module|unit|lesson|session|day|class|part|section)\s*+\d*+\s*+[:.\-–]?\s*+$", re.I),
+    re.compile(r"^(syllabus|course|outline|schedule|topics?|contents?|overview)\s*+[:.\-–]?\s*+$", re.I),
     re.compile(r"^[\s\-–—=*_#|]+$"),
 ]
 
@@ -97,6 +101,20 @@ _ENUMERATOR = re.compile(
 
 _BULLET = re.compile(r"^\s*[-•*·‣▪]\s+")
 
+# A syllabus pasted from Markdown keeps its decoration: "## Week 1: Foundations"
+# reached the deck as a slide title with the hashes in it, and "**Week 1**"
+# kept its asterisks. Only ATX heading markers followed by a space are dropped,
+# so a topic that legitimately contains "#" ("C# basics") is untouched, and only
+# a fully balanced "**...**" pair is unwrapped, so "**kwargs" survives.
+_ATX_HEADING = re.compile(r"^\s*#{1,6}\s+")
+_BOLD = re.compile(r"^\*\*(.+)\*\*$")
+
+
+def _strip_bold(line: str) -> str:
+    """Unwrap a balanced bold pair, leaving "**kwargs" and "C#" alone."""
+    bold = _BOLD.match(line.strip())
+    return bold.group(1) if bold else line
+
 
 def _is_noise(line: str) -> bool:
     return any(pattern.match(line) for pattern in _NOISE_PATTERNS)
@@ -114,7 +132,11 @@ def _is_topic_noise(topic: str) -> bool:
 
 def _strip_enumerator(line: str) -> str:
     cleaned = _BULLET.sub("", line)
+    # The heading marker goes before the enumerator so "## 1. Topic" strips
+    # whole; bold is unwrapped after it so "1. **Topic**" does too.
+    cleaned = _ATX_HEADING.sub("", cleaned)
     cleaned = _ENUMERATOR.sub("", cleaned).strip()
+    cleaned = _strip_bold(cleaned)
     # Trailing punctuation is enumerator residue ("Algebra." -> "Algebra").
     cleaned = cleaned.rstrip(" \t-–—:.")
     # Leading whitespace, dashes, and colons are residue too, but a dot is only

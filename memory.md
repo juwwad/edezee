@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-14):** 186 backend + 76 harness tests,
+- **Quality gate (green as of 2026-12-12):** 184 backend + 76 harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -31,22 +31,24 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. ADR 0001 is merged; the child `roadmap` issues are unblocked. Implement in
-   dependency order: UI follows #61, persistence follows #70, model work
-   follows #77. Epics (#54/#55/#56) are containers, never implement directly.
-2. Sonar backlog #59 is the safe fallback. Remaining uncovered items include
-   `backend/app/main.py` S3776 (23), `evaluation/baseline.py` `main` S3776 (35),
-   `evaluation/run_eval.py` S3776 (one of 264/426), `test_llm.py` S9073,
-   `run_eval.py` S117, and 3 frontend issues tied to the UI redesign.
-3. Keep `make mock-eval` at 12/12 on every PR. Baseline on 2026-12-14:
-   186 backend + 76 harness, mock 12/12, `tsc` OK, build OK.
+1. **ADR 0001 is merged** (`docs/adr/0001-v2-workspace-scope.md` on `main`), so
+   feature work is unblocked. Implement child `roadmap` issues in dependency
+   order: UI follows #61 (app shell), persistence follows #70, model follows #77.
+   #58 depends on conversational endpoints + persistence; most UI issues depend
+   on #61, which is large — slice it (tokens + shell first) rather than one PR.
+2. Open PRs at 2026-12-12: #93 (this run, ReDoS), #88/#89/#90/#92 (Sonar fixes),
+   #91 (parser markdown markers, draft). Several Sonar items are in flight; check
+   before picking a #59 item to avoid duplicate work.
+3. Keep `make mock-eval` at 12/12. Baseline 2026-12-12: 184 backend + 76
+   harness, mock 12/12, `tsc` OK, build OK.
 
-## Last run (2026-12-14)
-Baseline green: 186 backend + 76 harness, mock 12/12, build + tsc OK.
-Refactored `Pipeline.generate` (Sonar S3776, 32 -> under 15) into helpers with
-two accumulator dataclasses; added characterization tests. Opened PR #98
-(Part of #59). Sonar PR gate OK, 0 unresolved issues. Issue #44 was re-checked:
-already fixed on `main` (has an evidence comment), no action needed.
+## Last run (2026-12-12)
+Fixed a real ReDoS (issue #59, `python:S8786`): the structural-heading regex in
+`parser.py` stalled `parse_topics` ~9.7 s on one line of 2000 spaces; switched to
+possessive quantifiers (~0.5 ms, same behaviour). Also hardened the `llm.py`
+JSON-fence regex. Opened PR #93. Baseline 184/76, mock 12/12, tsc 0.
+Issue #44 (sources-slide provenance) is already fixed on `main` — left open,
+not mine to close.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6

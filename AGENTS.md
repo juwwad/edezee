@@ -81,11 +81,25 @@ Breaking any of these silently degrades quality, and the tests may still pass.
 9. **Every slide names its model.** v2 adds which model produced a slide,
    alongside the existing `grounding` value - never instead of it.
 
+## Daily-run conventions (append-only)
+
+Daily automation runs used to collide on shared files. Two rules keep merges clean:
+
+- **QA logs are one file per run.** Write `docs/qa-log/YYYY-MM-DD-<slug>.md`.
+  Never edit `docs/qa-log.md` (frozen) or another run's entry.
+- **Regression tests are one module per run.** Add
+  `backend/tests/test_<area>_qa_<YYYY_MM_DD>_<slug>.py` instead of appending to
+  a shared file such as `test_parser.py`. `test_parser.py` stays for the
+  long-lived parser cases only.
+
+Before opening a PR, merge `origin/main` and confirm the PR reports
+`mergeable: clean`.
+
 ## Where to make a change
 
 | Change | File |
 | --- | --- |
-| New syllabus format (numbering, headers) | `backend/app/services/parser.py` + `tests/test_parser.py` |
+| New syllabus format (numbering, headers) | `backend/app/services/parser.py` + a new `tests/test_parser_qa_<date>_<slug>.py` |
 | Prompt or JSON contract | `backend/app/services/llm.py` + `tests/test_llm.py` |
 | Retry, fallback, or degradation policy | `backend/app/services/pipeline.py` |
 | Slide layout, fonts, geometry | `backend/app/services/pptx_service.py` |
