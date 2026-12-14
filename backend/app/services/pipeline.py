@@ -14,6 +14,7 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 
 from app.config import Settings
 from app.models import (
@@ -36,6 +37,41 @@ PLACEHOLDER_BULLETS = [
     "This topic could not be researched or drafted automatically.",
     "Review the syllabus entry and regenerate, or add the slide manually.",
 ]
+
+
+@dataclass
+class _TopicRun:
+    """What one topic produced, plus the counters the diagnostics need."""
+
+    result: TopicResult
+    latency_ms: int
+    llm_calls: int
+    research_called: bool
+    research_used: bool
+    research_failed: bool
+
+
+@dataclass
+class _TopicBatch:
+    """Accumulates every topic run so ``generate`` stays a flat sequence."""
+
+    results: list[TopicResult] = field(default_factory=list)
+    per_topic_latency: dict[str, int] = field(default_factory=dict)
+    llm_calls: int = 0
+    research_calls: int = 0
+    research_used: bool = False
+    research_failures: int = 0
+    warnings: list[str] = field(default_factory=list)
+
+    def record(self, topic: str, run: _TopicRun) -> None:
+        self.results.append(run.result)
+        self.per_topic_latency[topic] = run.latency_ms
+        self.llm_calls += run.llm_calls
+        if run.research_called:
+            self.research_calls += 1
+        self.research_used = self.research_used or run.research_used
+        if run.research_failed:
+            self.research_failures += 1
 
 
 class PipelineError(ValueError):
@@ -74,6 +110,39 @@ class Pipeline:
         started = time.perf_counter()
         request_id = uuid.uuid4().hex[:12]
 
+        deck_title, topics, warnings = self._prepare_input(syllabus_text, deck_title)
+
+        await self._emit(on_progress, "parsing", f"Parsing {len(topics)} topics...", 0, len(topics))
+
+        batch = await self._run_topics(
+            topics, depth=depth, deck_title=deck_title, on_progress=on_progress
+        )
+        warnings.extend(batch.warnings)
+        warnings.extend(
+            self._research_warnings(batch.research_failures, batch.research_used, len(topics))
+        )
+
+        await self._emit(
+            on_progress, "compiling", "Compiling presentation...", len(topics), len(topics)
+        )
+
+        slides = self._build_slides(batch.results)
+        diagnostics = self._build_diagnostics(
+            request_id=request_id,
+            topics=topics,
+            slides=slides,
+            batch=batch,
+            depth=depth,
+            warnings=warnings,
+            started=started,
+        )
+        return (deck_title or "Course Presentation"), slides, diagnostics
+
+    def _prepare_input(
+        self, syllabus_text: str, deck_title: str
+    ) -> tuple[str, list[str], list[str]]:
+        """Parse the syllabus and collect the input-level warnings."""
+
         # A whitespace-only title is an empty title. `deck_title or default`
         # alone treated "   " as a real title, so the deck shipped a blank title
         # slide while the filename already fell back to the default.
@@ -103,106 +172,141 @@ class Pipeline:
             warnings.append(
                 "Demo mode is on: these slides are curated sample content, not model output."
             )
+        return deck_title, topics, warnings
 
-        await self._emit(on_progress, "parsing", f"Parsing {len(topics)} topics...", 0, len(topics))
+    async def _run_topics(
+        self,
+        topics: list[str],
+        *,
+        depth: Depth,
+        deck_title: str,
+        on_progress: ProgressCallback | None,
+    ) -> _TopicBatch:
+        """Draft every topic in order, recording per-topic timing and failures."""
 
-        results: list[TopicResult] = []
-        per_topic_latency: dict[str, int] = {}
-        llm_calls = 0
-        research_calls = 0
-        research_used = False
-        research_failures = 0
-
+        batch = _TopicBatch()
+        total = len(topics)
         for index, topic in enumerate(topics, start=1):
-            topic_started = time.perf_counter()
-            await self._emit(
-                on_progress,
-                "researching",
-                f"Researching topic {index} of {len(topics)}: {topic}",
-                index - 1,
-                len(topics),
-            )
-
-            bundle = None
-            if self._research.configured:
-                research_calls += 1
-                bundle = await self._research.research(topic, depth=depth.value)
-                research_used = research_used or bundle.ok
-                if not bundle.ok:
-                    logger.info("Topic %r proceeding without research: %s", topic, bundle.error)
-                    research_failures += 1
-
-            await self._emit(
-                on_progress,
-                "drafting",
-                f"Drafting slide {index} of {len(topics)}: {topic}",
-                index - 1,
-                len(topics),
-            )
-
-            draft = await self._llm.draft_topic(
+            run = await self._process_topic(
                 topic,
+                index=index,
+                total=total,
                 depth=depth,
-                research=bundle,
-                course_title=deck_title,
+                deck_title=deck_title,
+                on_progress=on_progress,
             )
-            llm_calls += draft.llm_calls
-            per_topic_latency[topic] = int((time.perf_counter() - topic_started) * 1000)
-
-            if draft.content is not None:
-                grounding = (
-                    Grounding.RESEARCH
-                    if bundle is not None and bundle.ok
-                    else Grounding.MODEL_KNOWLEDGE
+            batch.record(topic, run)
+            if run.result.degraded:
+                batch.warnings.append(
+                    f"Topic '{topic}' failed and was replaced with a placeholder slide."
                 )
-                results.append(
-                    TopicResult(
-                        topic=topic,
-                        content=draft.content,
-                        grounding=grounding,
-                        sources=list(bundle.sources) if bundle and bundle.ok else [],
-                        attempts=draft.attempts,
-                    )
-                )
-            else:
-                logger.error("Topic %r failed after %s attempts: %s", topic, draft.attempts, draft.error)
-                warnings.append(f"Topic '{topic}' failed and was replaced with a placeholder slide.")
-                results.append(
-                    TopicResult(
-                        topic=topic,
-                        content=SlideContent(
-                            slide_title=topic,
-                            bullet_points=PLACEHOLDER_BULLETS,
-                            speaker_notes=(
-                                "Automatic generation failed for this topic. "
-                                f"Reason: {draft.error or 'unknown error'}."
-                            ),
-                        ),
-                        grounding=Grounding.PLACEHOLDER,
-                        attempts=draft.attempts,
-                        degraded=True,
-                        error=draft.error,
-                    )
-                )
-
-            if self._settings.inter_topic_delay_seconds and index < len(topics):
+            if self._settings.inter_topic_delay_seconds and index < total:
                 await asyncio.sleep(self._settings.inter_topic_delay_seconds)
+        return batch
 
-        if research_failures and not research_used:
-            warnings.append(
-                f"Web research failed for all {research_failures} topic(s); "
-                "slides rely on the model's own knowledge."
-            )
-        elif research_failures:
-            warnings.append(
-                f"Web research failed for {research_failures} of {len(topics)} topic(s)."
-            )
+    async def _process_topic(
+        self,
+        topic: str,
+        *,
+        index: int,
+        total: int,
+        depth: Depth,
+        deck_title: str,
+        on_progress: ProgressCallback | None,
+    ) -> _TopicRun:
+        """Research and draft one topic, degrading to a placeholder on failure."""
 
+        topic_started = time.perf_counter()
         await self._emit(
-            on_progress, "compiling", "Compiling presentation...", len(topics), len(topics)
+            on_progress,
+            "researching",
+            f"Researching topic {index} of {total}: {topic}",
+            index - 1,
+            total,
         )
 
-        slides = [
+        bundle = None
+        research_used = False
+        research_failed = False
+        if self._research.configured:
+            bundle = await self._research.research(topic, depth=depth.value)
+            research_used = bundle.ok
+            if not bundle.ok:
+                logger.info("Topic %r proceeding without research: %s", topic, bundle.error)
+                research_failed = True
+
+        await self._emit(
+            on_progress,
+            "drafting",
+            f"Drafting slide {index} of {total}: {topic}",
+            index - 1,
+            total,
+        )
+
+        draft = await self._llm.draft_topic(
+            topic,
+            depth=depth,
+            research=bundle,
+            course_title=deck_title,
+        )
+        latency_ms = int((time.perf_counter() - topic_started) * 1000)
+
+        if draft.content is not None:
+            grounding = (
+                Grounding.RESEARCH
+                if bundle is not None and bundle.ok
+                else Grounding.MODEL_KNOWLEDGE
+            )
+            result = TopicResult(
+                topic=topic,
+                content=draft.content,
+                grounding=grounding,
+                sources=list(bundle.sources) if bundle and bundle.ok else [],
+                attempts=draft.attempts,
+            )
+        else:
+            logger.error(
+                "Topic %r failed after %s attempts: %s", topic, draft.attempts, draft.error
+            )
+            result = TopicResult(
+                topic=topic,
+                content=SlideContent(
+                    slide_title=topic,
+                    bullet_points=PLACEHOLDER_BULLETS,
+                    speaker_notes=(
+                        "Automatic generation failed for this topic. "
+                        f"Reason: {draft.error or 'unknown error'}."
+                    ),
+                ),
+                grounding=Grounding.PLACEHOLDER,
+                attempts=draft.attempts,
+                degraded=True,
+                error=draft.error,
+            )
+
+        return _TopicRun(
+            result=result,
+            latency_ms=latency_ms,
+            llm_calls=draft.llm_calls,
+            research_called=self._research.configured,
+            research_used=research_used,
+            research_failed=research_failed,
+        )
+
+    @staticmethod
+    def _research_warnings(failures: int, used: bool, total: int) -> list[str]:
+        if failures and not used:
+            return [
+                f"Web research failed for all {failures} topic(s); "
+                "slides rely on the model's own knowledge."
+            ]
+        if failures:
+            return [f"Web research failed for {failures} of {total} topic(s)."]
+        return []
+
+    @staticmethod
+    def _build_slides(results: list[TopicResult]) -> list[Slide]:
+        return [
             Slide(
                 topic=result.topic,
                 slide_number=index,
@@ -224,23 +328,32 @@ class Pipeline:
             for index, result in enumerate(results, start=1)
         ]
 
-        diagnostics = PipelineDiagnostics(
+    def _build_diagnostics(
+        self,
+        *,
+        request_id: str,
+        topics: list[str],
+        slides: list[Slide],
+        batch: "_TopicBatch",
+        depth: Depth,
+        warnings: list[str],
+        started: float,
+    ) -> PipelineDiagnostics:
+        return PipelineDiagnostics(
             request_id=request_id,
             topic_count=len(topics),
             slides_generated=len(slides),
             degraded_slides=sum(1 for slide in slides if slide.degraded),
             failed_topics=[slide.topic for slide in slides if slide.degraded],
             total_latency_ms=int((time.perf_counter() - started) * 1000),
-            per_topic_latency_ms=per_topic_latency,
-            llm_calls=llm_calls,
-            research_calls=research_calls,
-            research_used=research_used,
+            per_topic_latency_ms=batch.per_topic_latency,
+            llm_calls=batch.llm_calls,
+            research_calls=batch.research_calls,
+            research_used=batch.research_used,
             model=self._settings.openrouter_model,
             depth=depth,
             warnings=warnings,
         )
-
-        return (deck_title or "Course Presentation"), slides, diagnostics
 
     @staticmethod
     async def _emit(
