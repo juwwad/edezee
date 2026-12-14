@@ -1,0 +1,4 @@
+# The legacy QA log was appended to by every daily run, so two branches always
+# conflicted. It is frozen now: new entries are separate files under docs/qa-log/.
+# Union merge is a safety net for a stray edit to the old file.
+docs/qa-log.md merge=union

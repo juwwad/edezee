@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-13):** 189 backend + 76 harness tests,
+- **Quality gate (green as of 2026-12-12):** 184 backend + 76 harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -31,25 +31,24 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. ADR 0001 (#57) is merged; child `roadmap` issues are unblocked.
-2. Five Sonar PRs from earlier runs are still open as drafts: #91, #92, #93,
-   #94, #95. Check them before opening another #59 slice - merge or close them
-   rather than adding a sixth.
-3. Remaining unfixed Sonar backlog after #96: `evaluation/baseline.py` S3776 x2,
-   `run_eval.py:426` S3776, `pipeline.py:64` S3776 (32), `main.py:49` S3776 (23),
-   `test_llm.py` S9073 x2, `run_eval.py:188` S117, and three frontend
-   (`api.ts` S3776/S7758, `page.tsx` S7718). #60 (workflow pinning) is human-only.
-4. #44 is verified fixed on `main` (comment posted); it just needs closing by its owner.
+1. **ADR 0001 is merged** (`docs/adr/0001-v2-workspace-scope.md` on `main`), so
+   feature work is unblocked. Implement child `roadmap` issues in dependency
+   order: UI follows #61 (app shell), persistence follows #70, model follows #77.
+   #58 depends on conversational endpoints + persistence; most UI issues depend
+   on #61, which is large — slice it (tokens + shell first) rather than one PR.
+2. Open PRs at 2026-12-12: #93 (this run, ReDoS), #88/#89/#90/#92 (Sonar fixes),
+   #91 (parser markdown markers, draft). Several Sonar items are in flight; check
+   before picking a #59 item to avoid duplicate work.
+3. Keep `make mock-eval` at 12/12. Baseline 2026-12-12: 184 backend + 76
+   harness, mock 12/12, `tsc` OK, build OK.
 
-## Last run (2026-12-13)
-Fixed four Sonar findings on `backend/app/main.py` (`S8409` x2 redundant
-`response_model`, `S8415` x2 undocumented 422) and opened PR #96 with
-`Part of #59`. New test module
-`backend/tests/test_openapi_qa_2026_12_13_response_docs.py`; the 422-description
-test fails before the change and passes after. Gates: 189 backend + 76 harness,
-mock 12/12, build/tsc untouched and green. Sonar PR query returned 0 issues and
-CI was green. Also verified #44's repro now prints "Web research was used for
-this deck, but no source URLs were recorded."
+## Last run (2026-12-12)
+Fixed a real ReDoS (issue #59, `python:S8786`): the structural-heading regex in
+`parser.py` stalled `parse_topics` ~9.7 s on one line of 2000 spaces; switched to
+possessive quantifiers (~0.5 ms, same behaviour). Also hardened the `llm.py`
+JSON-fence regex. Opened PR #93. Baseline 184/76, mock 12/12, tsc 0.
+Issue #44 (sources-slide provenance) is already fixed on `main` — left open,
+not mine to close.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6

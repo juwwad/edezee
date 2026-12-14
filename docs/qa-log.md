@@ -1,6 +1,24 @@
 # QA log
 
-Newest entry first. One entry per daily run.
+**Frozen as of 2026-12-11.** New entries go in `docs/qa-log/YYYY-MM-DD-<slug>.md`,
+one file per run, so two branches never edit the same log file. The entries below
+are kept for history.
+
+## 2026-12-12 — parser stalls on a whitespace-heavy line (ReDoS, S8786)
+
+- Baseline: `make test` 183 backend + 76 harness passed, `make mock-eval` 12/12, `tsc --noEmit` exit 0, `npm run build` exit 0
+- Found: the structural-heading regex in `parser.py` had two adjacent whitespace runs separated only by an optional digit group (`\s*\d*\s*`), which backtracks quadratically on untrusted pasted input. Evidence on `main`: `parse_topics("week" + " "*2000 + "x")` took ~9.7 s; the same shape at n=8000 did not finish within a 30 s cap. One crafted syllabus line is a denial-of-service before any model call.
+- Fixed: switched to possessive quantifiers (`\s*+\d*+\s*+`) — the same language with no backtracking; the n=2000 input now parses in ~0.5 ms with output unchanged (`["week x"]`). Dropped the redundant trailing `\s*` from the `llm.py` JSON-fence regex (the captured group is `.strip()`-ed at the call site) and made its leading run possessive. Added `test_whitespace_heavy_line_does_not_stall_parser`, which fails on the old regex and passes now. Backend suite 184 passed (+1).
+- Also seen, not fixed: issue #44 (sources-slide provenance) is already fixed on `main`; the issue is left open because it is not mine to close.
+- Could not verify: `make eval` (live) — no `OPENROUTER_API_KEY` in the environment.
+
+## 2026-12-12 — no product defect; cleared an unused eval-harness parameter (S1172)
+
+- Baseline on `main` @ 2d88b8e: `make test` 183 backend + 76 harness passed, `make mock-eval` 12/12, `npm run build` and `tsc --noEmit` exit 0.
+- QA (demo mode, `DEMO_MODE=true`, port 8021): 9 checks run, 9 passed, 0 failed. Happy path 200 with a real 4-slide ZIP (title + 2 content + sources), 2 content slides with speaker notes, diagnostics `topic_count=2 slides_generated=2 degraded=0`; empty/whitespace/missing/noise bodies all 422; 60 topics capped to 40; duplicates collapse to 2; injection inert (200, `degraded_slides=0`); SSE 6 progress + exactly 1 `done`, 0 `event:` lines, and the `done` event carries the full `slide_plan`.
+- Fixed: `run_mock_case` accepted an `all_cases` parameter it never read (S1172). Removed it from the signature and the single call site. No behavioural change; harness tests 76 passed and mock eval still 12/12.
+- Sonar: PRs 88, 89, 94 report 0 unresolved issues. Reviewed PRs 88/89 (ready) and 90 (draft).
+- Could not verify: the chat-first workspace UI (not on `main`; still SyllabusForm/ProgressPanel/ResultPanel) and `make eval` live (no `OPENROUTER_API_KEY`).
 
 ## 2026-12-10 — evaluation CLI accepted any `--out` and any `--base-url` (S8707, S8703)
 
