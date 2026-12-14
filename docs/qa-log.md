@@ -1,6 +1,8 @@
 # QA log
 
-Newest entry first. One entry per daily run.
+**Frozen as of 2026-12-11.** New entries go in `docs/qa-log/YYYY-MM-DD-<slug>.md`,
+one file per run, so two branches never edit the same log file. The entries below
+are kept for history.
 
 ## 2026-12-10 — evaluation CLI accepted any `--out` and any `--base-url` (S8707, S8703)
 
