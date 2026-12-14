@@ -6,8 +6,8 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-09):** 178 backend + 56 harness tests,
-  `make mock-eval` 12/12, frontend build OK on retry, `tsc --noEmit` OK.
+- **Quality gate (green as of 2026-12-14):** 186 backend + 76 harness tests,
+  `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
 - **#54** Chat-first workspace redesign (UI).
@@ -31,22 +31,22 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. **ADR is in PR #83 (`docs/57-v2-scope-adr`), open, CI green, not yet
-   merged.** Until #83 merges, `main` still has the v1 "no new scope" rules, so
-   the next feature run must first check whether #83 merged; if not, it should
-   not start feature work (or should merge-main into its branch and confirm the
-   ADR is present).
-2. Once #83 is merged, implement the child `roadmap` issues in dependency order
-   (UI follows #61, persistence follows #70, model work follows #77).
-3. Keep `make mock-eval` at 12/12 on every PR. Baseline on 2026-12-09:
-   178 backend + 56 harness, mock 12/12, `tsc` OK, build OK on retry (first run
-   stops on the Next.js security nudge — PR #53 bumps Next to 16.4.6 to fix it).
+1. ADR 0001 is merged; the child `roadmap` issues are unblocked. Implement in
+   dependency order: UI follows #61, persistence follows #70, model work
+   follows #77. Epics (#54/#55/#56) are containers, never implement directly.
+2. Sonar backlog #59 is the safe fallback. Remaining uncovered items include
+   `backend/app/main.py` S3776 (23), `evaluation/baseline.py` `main` S3776 (35),
+   `evaluation/run_eval.py` S3776 (one of 264/426), `test_llm.py` S9073,
+   `run_eval.py` S117, and 3 frontend issues tied to the UI redesign.
+3. Keep `make mock-eval` at 12/12 on every PR. Baseline on 2026-12-14:
+   186 backend + 76 harness, mock 12/12, `tsc` OK, build OK.
 
-## Last run (2026-12-09)
-Wrote ADR 0001 and updated the scope docs; opened PR #83 (Closes #57).
-Reviewed PRs #52 (stale test counts) and #53 (Next 16.4.6) — both green, no
-blocking issues. No new defect filed (the only doc drift seen is already fixed
-by #52).
+## Last run (2026-12-14)
+Baseline green: 186 backend + 76 harness, mock 12/12, build + tsc OK.
+Refactored `Pipeline.generate` (Sonar S3776, 32 -> under 15) into helpers with
+two accumulator dataclasses; added characterization tests. Opened PR #98
+(Part of #59). Sonar PR gate OK, 0 unresolved issues. Issue #44 was re-checked:
+already fixed on `main` (has an evidence comment), no action needed.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
