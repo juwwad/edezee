@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-12):** 184 backend + 76 harness tests,
+- **Quality gate (green as of 2026-12-15):** 195 backend + harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -36,19 +36,22 @@ its producing model alongside `grounding`.
    order: UI follows #61 (app shell), persistence follows #70, model follows #77.
    #58 depends on conversational endpoints + persistence; most UI issues depend
    on #61, which is large — slice it (tokens + shell first) rather than one PR.
-2. Open PRs at 2026-12-12: #93 (this run, ReDoS), #88/#89/#90/#92 (Sonar fixes),
-   #91 (parser markdown markers, draft). Several Sonar items are in flight; check
-   before picking a #59 item to avoid duplicate work.
-3. Keep `make mock-eval` at 12/12. Baseline 2026-12-12: 184 backend + 76
-   harness, mock 12/12, `tsc` OK, build OK.
+2. Sonar backlog (#59) is down to 4 non-workflow issues after PR #101:
+   `python:S3776` on `baseline.py:256` (35), `run_eval.py:264` (28) and
+   `main.py:49` (23), plus `python:S117` on `run_eval.py:188`. The `main.py:49`
+   one is `create_app` — highest value (product code) but largest/riskiest.
+   Two `githubactions:*` remain tracked on #60; do not edit workflows.
+3. Keep `make mock-eval` at 12/12. Baseline 2026-12-15: 195 backend, mock 12/12,
+   `tsc` OK, lint OK, build OK.
 
-## Last run (2026-12-12)
-Fixed a real ReDoS (issue #59, `python:S8786`): the structural-heading regex in
-`parser.py` stalled `parse_topics` ~9.7 s on one line of 2000 spaces; switched to
-possessive quantifiers (~0.5 ms, same behaviour). Also hardened the `llm.py`
-JSON-fence regex. Opened PR #93. Baseline 184/76, mock 12/12, tsc 0.
-Issue #44 (sources-slide provenance) is already fixed on `main` — left open,
-not mine to close.
+## Last run (2026-12-15)
+Roadmap features are still blocked (dependencies on #61/#69/#70/#77). Took the
+valid fallback, Sonar backlog #59: cleared three frontend issues in PR #101 —
+extracted `parseStreamEvent` to lower `generateDeckStream` complexity
+(`typescript:S3776`), `charCodeAt`→`codePointAt` (S7758), renamed catch param
+to `error_` (S7718). Sonar reports 0 issues on the PR; CI build green. Baseline
+195 backend, mock 12/12, tsc/lint/build 0. Reviewed PR #99 (docs-only QA log).
+No qa-log file: no user-facing defect was fixed.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
