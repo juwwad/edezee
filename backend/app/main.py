@@ -171,92 +171,96 @@ def create_app(settings: Settings | None = None) -> FastAPI:
           ``{"type": "done", "filename": str, "slides": int, "diagnostics": {...}, "deck_base64": str}``
           ``{"type": "error", "message": str}``
         """
-
         pipeline: Pipeline = request.app.state.pipeline
-
-        async def event_stream() -> AsyncIterator[str]:
-            queue: asyncio.Queue[tuple[str, str, int, int] | None] = asyncio.Queue()
-
-            async def on_progress(stage: str, message: str, completed: int, total: int) -> None:
-                await queue.put((stage, message, completed, total))
-
-            async def run_pipeline():
-                try:
-                    deck_title, slides, diagnostics = await pipeline.generate(
-                        payload.syllabus_text,
-                        depth=payload.depth,
-                        deck_title=payload.deck_title,
-                        on_progress=on_progress,
-                    )
-                    deck_bytes = build_presentation(
-                        slides, deck_title=deck_title, subtitle=_subtitle(payload.depth)
-                    )
-                    return deck_title, slides, diagnostics, deck_bytes
-                finally:
-                    await queue.put(None)
-
-            task = asyncio.create_task(run_pipeline())
-
-            try:
-                while True:
-                    item = await queue.get()
-                    if item is None:
-                        break
-                    stage, message, completed, total = item
-                    yield _sse(
-                        {
-                            "type": "progress",
-                            "stage": stage,
-                            "message": message,
-                            "completed": completed,
-                            "total": total,
-                        }
-                    )
-
-                try:
-                    deck_title, slides, diagnostics, deck_bytes = await task
-                except PipelineError as exc:
-                    yield _sse({"type": "error", "message": str(exc)})
-                    return
-                except Exception as exc:  # blind except is intentional: report, never leak a stack trace
-                    logger.exception("Pipeline crashed")
-                    yield _sse({"type": "error", "message": f"Unexpected server error: {exc}"})
-                    return
-
-                import base64
-
-                yield _sse(
-                    {
-                        "type": "done",
-                        "filename": _filename(deck_title),
-                        "slides": len(slides),
-                        "diagnostics": diagnostics.model_dump(mode="json"),
-                        "slide_plan": [slide.model_dump(mode="json") for slide in slides],
-                        "deck_base64": base64.b64encode(deck_bytes).decode("ascii"),
-                    }
-                )
-            finally:
-                # The UI's Cancel button aborts the fetch, which disconnects
-                # mid-stream. Without this the pipeline kept calling the model
-                # for every remaining topic after the user had cancelled.
-                if not task.done():
-                    task.cancel()
-
-        return StreamingResponse(
-            event_stream(),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",
-            },
-        )
+        return _stream_deck(pipeline, payload)
 
     return app
 
 
 def _sse(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
+
+
+def _stream_deck(pipeline: Pipeline, payload: GenerateRequest) -> StreamingResponse:
+    """Build the SSE response that streams progress events, then the deck payload."""
+
+    async def event_stream() -> AsyncIterator[str]:
+        queue: asyncio.Queue[tuple[str, str, int, int] | None] = asyncio.Queue()
+
+        async def on_progress(stage: str, message: str, completed: int, total: int) -> None:
+            await queue.put((stage, message, completed, total))
+
+        async def run_pipeline():
+            try:
+                deck_title, slides, diagnostics = await pipeline.generate(
+                    payload.syllabus_text,
+                    depth=payload.depth,
+                    deck_title=payload.deck_title,
+                    on_progress=on_progress,
+                )
+                deck_bytes = build_presentation(
+                    slides, deck_title=deck_title, subtitle=_subtitle(payload.depth)
+                )
+                return deck_title, slides, diagnostics, deck_bytes
+            finally:
+                await queue.put(None)
+
+        task = asyncio.create_task(run_pipeline())
+
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                stage, message, completed, total = item
+                yield _sse(
+                    {
+                        "type": "progress",
+                        "stage": stage,
+                        "message": message,
+                        "completed": completed,
+                        "total": total,
+                    }
+                )
+
+            try:
+                deck_title, slides, diagnostics, deck_bytes = await task
+            except PipelineError as exc:
+                yield _sse({"type": "error", "message": str(exc)})
+                return
+            except Exception as exc:  # blind except is intentional: report, never leak a stack trace
+                logger.exception("Pipeline crashed")
+                yield _sse({"type": "error", "message": f"Unexpected server error: {exc}"})
+                return
+
+            import base64
+
+            yield _sse(
+                {
+                    "type": "done",
+                    "filename": _filename(deck_title),
+                    "slides": len(slides),
+                    "diagnostics": diagnostics.model_dump(mode="json"),
+                    "slide_plan": [slide.model_dump(mode="json") for slide in slides],
+                    "deck_base64": base64.b64encode(deck_bytes).decode("ascii"),
+                }
+            )
+        finally:
+            # The UI's Cancel button aborts the fetch, which disconnects
+            # mid-stream. Without this the pipeline kept calling the model
+            # for every remaining topic after the user had cancelled.
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 # Maps the Pydantic error types reachable from our request models to text a
