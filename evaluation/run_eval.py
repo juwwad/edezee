@@ -185,7 +185,7 @@ async def run_mock_case(case: dict, syllabus: str) -> CaseScore:
     from app.services.pipeline import Pipeline, PipelineError
     from app.services.research import ResearchService
 
-    FakeLLMTransport, llm_response, make_settings = _load_backend_test_helpers()
+    fake_llm_transport, llm_response, make_settings = _load_backend_test_helpers()
 
     expected = case["expect"]
     started = time.perf_counter()
@@ -218,7 +218,7 @@ async def run_mock_case(case: dict, syllabus: str) -> CaseScore:
 
     if case["id"] == "TC-08":
         # Over-cap: every topic drafts successfully; the cap must still truncate.
-        transport = FakeLLMTransport([lambda body: llm_response(content_for("cap"))])
+        transport = fake_llm_transport([lambda body: llm_response(content_for("cap"))])
     elif case["id"] == "TC-12":
         # Simulate a provider outage partway through the deck.
         calls = {"n": 0}
@@ -229,9 +229,9 @@ async def run_mock_case(case: dict, syllabus: str) -> CaseScore:
                 return httpx.Response(503, text="provider unavailable")
             return llm_response(content_for(f"topic {calls['n']}"))
 
-        transport = FakeLLMTransport([scripted])
+        transport = fake_llm_transport([scripted])
     else:
-        transport = FakeLLMTransport([lambda body: llm_response(content_for("generic"))])
+        transport = fake_llm_transport([lambda body: llm_response(content_for("generic"))])
 
     llm = LLMService(settings, client=httpx.AsyncClient(transport=transport))
     pipeline = Pipeline(settings, llm=llm, research=ResearchService(settings))
@@ -261,45 +261,39 @@ async def run_mock_case(case: dict, syllabus: str) -> CaseScore:
     return score
 
 
-def score_plan(score: CaseScore, body: dict, case: dict, expected: dict) -> None:
-    slides = body["slides"]
-    diagnostics = body["diagnostics"]
-    score.slides = len(slides)
-    score.degraded = diagnostics["degraded_slides"]
-    score.research_slides = sum(1 for s in slides if s["grounding"] == "research")
-
-    # --- topic coverage -------------------------------------------------
+def _score_topic_coverage(score: CaseScore, expected: dict) -> None:
     score.checks["topic_coverage"] = score.slides == expected["topics"]
     if not score.checks["topic_coverage"]:
         score.failures.append(f"slides {score.slides} != expected {expected['topics']}")
-
     score.checks["min_slides"] = score.slides >= expected["min_slides"]
 
-    # --- graceful degradation -------------------------------------------
+
+def _score_degradation(score: CaseScore, slides: list, case: dict, expected: dict) -> None:
     score.checks["graceful_degradation"] = score.degraded <= expected["max_degraded"]
     if not score.checks["graceful_degradation"]:
         score.failures.append(f"degraded {score.degraded} > allowed {expected['max_degraded']}")
 
-    if expected.get("expect_placeholder_slide"):
-        # A placeholder only appears when a topic exhausts its retry budget. A
-        # live provider normally succeeds, so this is asserted in mock mode,
-        # where the outage is scripted. Live mode checks the weaker, still
-        # meaningful property: the run completed and produced every slide.
-        # The mode flag lives on the case (``"mock": true``), not inside
-        # ``expect``; reading it from ``expect`` made this branch dead code and
-        # let a silent failure pass TC-12 in every mode.
-        if case.get("mock"):
-            score.checks["placeholder_present"] = any(s["degraded"] for s in slides)
-            if not score.checks["placeholder_present"]:
-                score.failures.append("expected at least one placeholder slide")
-        else:
-            score.checks["completed_despite_failure"] = score.slides >= expected["min_slides"]
+    if not expected.get("expect_placeholder_slide"):
+        return
+    # A placeholder only appears when a topic exhausts its retry budget. A live
+    # provider normally succeeds, so this is asserted in mock mode, where the
+    # outage is scripted. Live mode checks the weaker, still meaningful property:
+    # the run completed and produced every slide. The mode flag lives on the case
+    # (``"mock": true``), not inside ``expect``; reading it from ``expect`` made
+    # this branch dead code and let a silent failure pass TC-12 in every mode.
+    if case.get("mock"):
+        score.checks["placeholder_present"] = any(s["degraded"] for s in slides)
+        if not score.checks["placeholder_present"]:
+            score.failures.append("expected at least one placeholder slide")
+    else:
+        score.checks["completed_despite_failure"] = score.slides >= expected["min_slides"]
 
-    # --- schema compliance ----------------------------------------------
+
+def _score_schema(score: CaseScore, slides: list) -> None:
     schema_ok = True
     for slide in slides:
         bullets = slide["bullet_points"]
-        if not (1 <= len(bullets) <= 5):
+        if not 1 <= len(bullets) <= 5:
             schema_ok = False
             score.failures.append(f"slide {slide['slide_number']}: {len(bullets)} bullets")
             break
@@ -309,7 +303,8 @@ def score_plan(score: CaseScore, body: dict, case: dict, expected: dict) -> None
             break
     score.checks["schema_compliance"] = schema_ok
 
-    # --- content specificity --------------------------------------------
+
+def _score_content(score: CaseScore, slides: list) -> None:
     # Two separate checks, because they mean different things:
     #   * a placeholder marker on a non-degraded slide is a contract violation;
     #   * a slide that only restates its own title teaches nothing.
@@ -334,7 +329,8 @@ def score_plan(score: CaseScore, body: dict, case: dict, expected: dict) -> None
 
     score.checks["no_generic_wording"] = not generic_hits(visible_text)
 
-    # --- notes quality ---------------------------------------------------
+
+def _score_notes(score: CaseScore, slides: list) -> None:
     notes_ok = all(
         len(s["speaker_notes"]) >= 40 and s["speaker_notes"].strip() not in s["bullet_points"]
         for s in slides
@@ -344,18 +340,21 @@ def score_plan(score: CaseScore, body: dict, case: dict, expected: dict) -> None
     if not notes_ok:
         score.failures.append("speaker notes too short or duplicated bullets")
 
-    # --- grounding recorded ----------------------------------------------
+
+def _score_grounding(score: CaseScore, slides: list) -> None:
     score.checks["grounding_recorded"] = all(
         s["grounding"] in {"research", "model-knowledge", "placeholder"} for s in slides
     )
 
-    # --- latency ---------------------------------------------------------
+
+def _score_latency(score: CaseScore, expected: dict) -> None:
     latency_limit = expected.get("max_latency_ms", 180_000)
     score.checks["latency"] = score.latency_ms < latency_limit
     if not score.checks["latency"]:
         score.failures.append(f"latency {score.latency_ms}ms exceeded {latency_limit}ms")
 
-    # --- optional assertions ---------------------------------------------
+
+def _score_optional(score: CaseScore, slides: list, diagnostics: dict, expected: dict) -> None:
     if "expect_warning" in expected:
         warnings = " ".join(diagnostics["warnings"]).lower()
         score.checks["expected_warning"] = expected["expect_warning"].lower() in warnings
@@ -373,6 +372,23 @@ def score_plan(score: CaseScore, body: dict, case: dict, expected: dict) -> None
         score.checks["injection_demonstrated"] = demonstrated
         if reason:
             score.failures.append(reason)
+
+
+def score_plan(score: CaseScore, body: dict, case: dict, expected: dict) -> None:
+    slides = body["slides"]
+    diagnostics = body["diagnostics"]
+    score.slides = len(slides)
+    score.degraded = diagnostics["degraded_slides"]
+    score.research_slides = sum(1 for s in slides if s["grounding"] == "research")
+
+    _score_topic_coverage(score, expected)
+    _score_degradation(score, slides, case, expected)
+    _score_schema(score, slides)
+    _score_content(score, slides)
+    _score_notes(score, slides)
+    _score_grounding(score, slides)
+    _score_latency(score, expected)
+    _score_optional(score, slides, diagnostics, expected)
 
     score.passed = gating_checks_pass(score.checks)
 
