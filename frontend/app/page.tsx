@@ -87,15 +87,15 @@ export default function HomePage() {
           filename: result.filename,
         });
         setPhase("done");
-      } catch (caught) {
+      } catch (error_) {
         if (controller.signal.aborted) {
           setPhase("idle");
           setError("Generation cancelled.");
         } else {
           setPhase("error");
           setError(
-            caught instanceof ApiError
-              ? caught.message
+            error_ instanceof ApiError
+              ? error_.message
               : "Something went wrong while generating the deck. Please try again.",
           );
         }

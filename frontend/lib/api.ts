@@ -128,6 +128,20 @@ export interface GenerateResult {
   diagnostics: Diagnostics;
 }
 
+function parseStreamEvent(rawEvent: string): StreamEvent | null {
+  const dataLine = rawEvent
+    .split("\n")
+    .find((line) => line.startsWith("data: "));
+  if (!dataLine) {
+    return null;
+  }
+  try {
+    return JSON.parse(dataLine.slice(6)) as StreamEvent;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Stream a generation run using Server-Sent Events.
  *
@@ -173,17 +187,8 @@ export async function generateDeckStream(options: StreamOptions): Promise<Genera
       buffer = buffer.slice(boundary + 2);
       boundary = buffer.indexOf("\n\n");
 
-      const dataLine = rawEvent
-        .split("\n")
-        .find((line) => line.startsWith("data: "));
-      if (!dataLine) {
-        continue;
-      }
-
-      let event: StreamEvent;
-      try {
-        event = JSON.parse(dataLine.slice(6)) as StreamEvent;
-      } catch {
+      const event = parseStreamEvent(rawEvent);
+      if (!event) {
         continue;
       }
 
@@ -212,7 +217,7 @@ function base64ToBlob(encoded: string): Blob {
   const binary = atob(encoded);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
+    bytes[index] = binary.codePointAt(index) ?? 0;
   }
   return new Blob([bytes as unknown as BlobPart], {
     type: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
