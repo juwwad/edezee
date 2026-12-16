@@ -105,15 +105,21 @@ _BULLET = re.compile(r"^\s*[-•*·‣▪]\s+")
 # reached the deck as a slide title with the hashes in it, and "**Week 1**"
 # kept its asterisks. Only ATX heading markers followed by a space are dropped,
 # so a topic that legitimately contains "#" ("C# basics") is untouched, and only
-# a fully balanced "**...**" pair is unwrapped, so "**kwargs" survives.
+# balanced "**...**" spans are unwrapped, so "**kwargs" survives.
 _ATX_HEADING = re.compile(r"^\s*#{1,6}\s+")
-_BOLD = re.compile(r"^\*\*(.+)\*\*$")
+
+# Every balanced bold span, not just a span around the whole line: a line with
+# two spans ("**Intro** and **Body**") kept both pairs of asterisks, and a span
+# that started mid-line ("C++ **templates**") was never unwrapped at all. A
+# delimiter glued to a word character is not a delimiter, which is what keeps
+# the unpaired "**kwargs" intact. The content may not contain "**", so an
+# unpaired opener cannot reach past a later span to close itself.
+_BOLD = re.compile(r"(?<!\w)\*\*((?:(?!\*\*).)+?)\*\*(?!\w)")
 
 
 def _strip_bold(line: str) -> str:
-    """Unwrap a balanced bold pair, leaving "**kwargs" and "C#" alone."""
-    bold = _BOLD.match(line.strip())
-    return bold.group(1) if bold else line
+    """Unwrap every balanced bold span, leaving "**kwargs" and "C#" alone."""
+    return _BOLD.sub(r"\1", line)
 
 
 def _is_noise(line: str) -> bool:
