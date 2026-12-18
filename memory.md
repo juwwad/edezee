@@ -36,22 +36,22 @@ its producing model alongside `grounding`.
    order: UI follows #61 (app shell), persistence follows #70, model follows #77.
    #58 depends on conversational endpoints + persistence; most UI issues depend
    on #61, which is large — slice it (tokens + shell first) rather than one PR.
-2. Sonar backlog (#59) is down to 4 non-workflow issues after PR #101:
-   `python:S3776` on `baseline.py:256` (35), `run_eval.py:264` (28) and
-   `main.py:49` (23), plus `python:S117` on `run_eval.py:188`. The `main.py:49`
-   one is `create_app` — highest value (product code) but largest/riskiest.
-   Two `githubactions:*` remain tracked on #60; do not edit workflows.
+2. Sonar backlog (#59): after PR #107 (baseline.py `main` S3776) only one
+   non-workflow issue remains on `main` — `frontend/lib/api.ts:151`
+   `typescript:S3776`, addressed by open PR #106. The two `githubactions:*`
+   findings are tracked on #60; do not edit workflows.
 3. Keep `make mock-eval` at 12/12. Baseline 2026-12-15: 195 backend, mock 12/12,
    `tsc` OK, lint OK, build OK.
 
-## Last run (2026-12-15)
-Roadmap features are still blocked (dependencies on #61/#69/#70/#77). Took the
-valid fallback, Sonar backlog #59: cleared three frontend issues in PR #101 —
-extracted `parseStreamEvent` to lower `generateDeckStream` complexity
-(`typescript:S3776`), `charCodeAt`→`codePointAt` (S7758), renamed catch param
-to `error_` (S7718). Sonar reports 0 issues on the PR; CI build green. Baseline
-195 backend, mock 12/12, tsc/lint/build 0. Reviewed PR #99 (docs-only QA log).
-No qa-log file: no user-facing defect was fixed.
+## Last run (2026-12-17)
+Roadmap features still blocked (UI needs #61, which is large; persistence #70;
+model #77). Took the Sonar fallback, #59: PR #107 splits `evaluation/baseline.py`
+`main()` (S3776, complexity 35) into `_topics_for`, `_build_syllabi`,
+`_naive_result`, `_edezee_result`, `_summarise`, `_print_report`. Added 7
+characterization tests (`test_baseline_qa_2026_12_17_s3776.py`). Sonar 0 issues
+on the PR; CI build + SonarCloud pass; mergeable. After: 195 backend, 92 harness,
+mock 12/12, flake8 0, tsc 0. No qa-log: refactor, no user defect.
+Next: review #105/#106 if time; else slice #61 (tokens + shell first).
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
