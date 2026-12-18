@@ -101,6 +101,10 @@ _ENUMERATOR = re.compile(
 
 _BULLET = re.compile(r"^\s*[-•*·‣▪]\s+")
 
+# Invisible formatting characters that are not whitespace. U+FEFF is the BOM,
+# U+200B the zero-width space, U+2060 the word joiner.
+_ZERO_WIDTH = {ord(char): None for char in ("\ufeff", "\u200b", "\u2060")}
+
 # A syllabus pasted from Markdown keeps its decoration: "## Week 1: Foundations"
 # reached the deck as a slide title with the hashes in it, and "**Week 1**"
 # kept its asterisks. Only ATX heading markers followed by a space are dropped,
@@ -221,12 +225,15 @@ def parse_topics(raw_text: str, *, max_topics: int = 40) -> list[str]:
     is applied last so the caller controls truncation explicitly.
     """
 
-    # A UTF-8 BOM is invisible but is not whitespace, so it stops the leading
-    # enumerator from matching: "\ufeff1. Mitosis" parsed as a topic literally
-    # named "\ufeff1. Mitosis". Drop it before anything else, including the
-    # empty-input check, so a BOM-only paste is rejected instead of becoming a
-    # topic of its own.
-    raw_text = raw_text.replace("\ufeff", "")
+    # Zero-width characters are invisible but are not whitespace, so they stop
+    # the leading enumerator from matching ("1.\u200b Mitosis" parsed as
+    # "\u200b Mitosis") and let two visually identical topics survive
+    # de-duplication ("Mitosis" and "Mit\u200bosis"). A syllabus pasted from a
+    # web page or document often carries them. Strip them before anything else,
+    # including the empty-input check, so an invisible-only paste is rejected
+    # instead of becoming a topic of its own. U+200C and U+200D are left alone:
+    # they are meaningful in some scripts and in emoji sequences.
+    raw_text = raw_text.translate(_ZERO_WIDTH)
 
     if not raw_text.strip():
         return []
