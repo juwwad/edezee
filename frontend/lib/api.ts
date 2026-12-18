@@ -142,6 +142,26 @@ function parseStreamEvent(rawEvent: string): StreamEvent | null {
   }
 }
 
+interface StreamState {
+  result: GenerateResult | null;
+  onProgress: (event: ProgressEvent) => void;
+}
+
+function applyStreamEvent(event: StreamEvent, state: StreamState): void {
+  if (event.type === "progress") {
+    state.onProgress(event);
+  } else if (event.type === "error") {
+    throw new ApiError(event.message);
+  } else if (event.type === "done") {
+    state.result = {
+      blob: base64ToBlob(event.deck_base64),
+      filename: event.filename,
+      slides: event.slide_plan,
+      diagnostics: event.diagnostics,
+    };
+  }
+}
+
 /**
  * Stream a generation run using Server-Sent Events.
  *
@@ -172,7 +192,7 @@ export async function generateDeckStream(options: StreamOptions): Promise<Genera
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let result: GenerateResult | null = null;
+  const state: StreamState = { result: null, onProgress };
 
   while (true) {
     const { done, value } = await reader.read();
@@ -188,25 +208,13 @@ export async function generateDeckStream(options: StreamOptions): Promise<Genera
       boundary = buffer.indexOf("\n\n");
 
       const event = parseStreamEvent(rawEvent);
-      if (!event) {
-        continue;
-      }
-
-      if (event.type === "progress") {
-        onProgress(event);
-      } else if (event.type === "error") {
-        throw new ApiError(event.message);
-      } else if (event.type === "done") {
-        result = {
-          blob: base64ToBlob(event.deck_base64),
-          filename: event.filename,
-          slides: event.slide_plan,
-          diagnostics: event.diagnostics,
-        };
+      if (event) {
+        applyStreamEvent(event, state);
       }
     }
   }
 
+  const result = state.result;
   if (!result) {
     throw new ApiError("The generation finished without producing a file. Please try again.");
   }
