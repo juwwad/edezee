@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-15):** 195 backend + harness tests,
+- **Quality gate (green as of 2026-12-18):** 202 backend + harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -41,17 +41,18 @@ its producing model alongside `grounding`.
    `main.py:49` (23), plus `python:S117` on `run_eval.py:188`. The `main.py:49`
    one is `create_app` — highest value (product code) but largest/riskiest.
    Two `githubactions:*` remain tracked on #60; do not edit workflows.
-3. Keep `make mock-eval` at 12/12. Baseline 2026-12-15: 195 backend, mock 12/12,
+3. Keep `make mock-eval` at 12/12. Baseline 2026-12-18: 202 backend, mock 12/12,
    `tsc` OK, lint OK, build OK.
 
-## Last run (2026-12-15)
-Roadmap features are still blocked (dependencies on #61/#69/#70/#77). Took the
-valid fallback, Sonar backlog #59: cleared three frontend issues in PR #101 —
-extracted `parseStreamEvent` to lower `generateDeckStream` complexity
-(`typescript:S3776`), `charCodeAt`→`codePointAt` (S7758), renamed catch param
-to `error_` (S7718). Sonar reports 0 issues on the PR; CI build green. Baseline
-195 backend, mock 12/12, tsc/lint/build 0. Reviewed PR #99 (docs-only QA log).
-No qa-log file: no user-facing defect was fixed.
+## Last run (2026-12-18)
+Roadmap features still blocked (#61/#69/#70/#77 unmerged); the two remaining
+non-workflow Sonar issues are in open PRs #106/#107 and defect #103 is in PR
+#105. Fixed an audit-found defect: the parser kept zero-width spaces (U+200B)
+and word joiners (U+2060) in topic titles and failed to de-duplicate visually
+identical topics. PR #<fill-in> strips them in `parse_topics` (ZWJ/ZWNJ
+preserved). Baseline 202 backend (195 + 7 new), mock 12/12, tsc/build 0. QA log
+`docs/qa-log/2026-12-18-parser-zero-width.md`. Next: slice #61 (tokens+shell)
+when a run has budget; review PRs #105/#106/#107.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
