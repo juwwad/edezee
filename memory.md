@@ -49,7 +49,7 @@ Roadmap features still blocked (#61/#69/#70/#77 unmerged); the two remaining
 non-workflow Sonar issues are in open PRs #106/#107 and defect #103 is in PR
 #105. Fixed an audit-found defect: the parser kept zero-width spaces (U+200B)
 and word joiners (U+2060) in topic titles and failed to de-duplicate visually
-identical topics. PR #<fill-in> strips them in `parse_topics` (ZWJ/ZWNJ
+identical topics. PR #108 strips them in `parse_topics` (ZWJ/ZWNJ
 preserved). Baseline 202 backend (195 + 7 new), mock 12/12, tsc/build 0. QA log
 `docs/qa-log/2026-12-18-parser-zero-width.md`. Next: slice #61 (tokens+shell)
 when a run has budget; review PRs #105/#106/#107.
