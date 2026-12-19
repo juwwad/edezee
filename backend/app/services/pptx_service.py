@@ -153,6 +153,17 @@ def _sources_listing(slides: list[Slide]) -> list[str]:
             listing.append(f"{content_slide.slide_title}:")
             for source in content_slide.sources[:3]:
                 listing.append(f"    {source}")
+        # A research-grounded slide with no recorded URL must not read as
+        # "not researched". When at least one other slide has sources, the
+        # all-empty branch below never runs, so the gap is noted here instead.
+        without_urls = [
+            slide for slide in slides if slide.grounding is Grounding.RESEARCH and not slide.sources
+        ]
+        if without_urls:
+            noun = "slide" if len(without_urls) == 1 else "slides"
+            listing.append(
+                f"{len(without_urls)} research-grounded {noun} recorded no source URL."
+            )
         return listing
 
     # Grounding, not the URL list, decides whether research was used: the
