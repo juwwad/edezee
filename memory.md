@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-18):** 202 backend + harness tests,
+- **Quality gate (green as of 2026-12-19):** 211 backend + harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -42,6 +42,19 @@ its producing model alongside `grounding`.
    findings are tracked on #60; do not edit workflows.
 3. Keep `make mock-eval` at 12/12. Baseline 2026-12-15: 195 backend, mock 12/12,
    `tsc` OK, lint OK, build OK.
+
+## Last run (2026-12-19)
+Roadmap still blocked (UI needs #61; persistence #70; model #77; #58 multi-part;
+#59 Sonar backlog cleared — only 2 `githubactions:*` remain, tracked on #60).
+Verified #44's exact repro is already fixed on `main` (prints "Web research was
+used … no source URLs were recorded"). Found a residual in the same function:
+`_sources_listing` silently dropped a research-grounded slide with no URL when
+another slide in the deck had one. Fixed: append "N research-grounded slide(s)
+recorded no source URL." (branch `fix/sources-mixed-provenance`). 4 new tests in
+`test_pptx_qa_2026_12_19_sources_mixed.py` (2 fail pre-fix). After: 211 backend,
+mock 12/12, tsc 0, build OK. qa-log written.
+Next: slice #61 (tokens + shell first); #58 public-scale eval case is a possible
+small slice but bumping the 12-case gate count needs a doc decision.
 
 ## Last run (2026-12-17)
 Roadmap features still blocked (UI needs #61, which is large; persistence #70;
