@@ -123,25 +123,25 @@ export default function HomePage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <header className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">Edezee</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Edezee</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">
           Syllabus in, slides out
         </h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-600">
+        <p className="mt-3 text-base leading-relaxed text-fg-subtle">
           Paste your course topics. Edezee researches each one, drafts the slide content, and
           returns a PowerPoint file with speaker notes — ready to teach.
         </p>
       </header>
 
       {health && !ready && (
-        <p role="alert" className="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+        <p role="alert" className="mb-6 rounded-control bg-danger-surface px-4 py-3 text-sm text-danger">
           The slide generator is not configured on the server. Ask your administrator to set the
           model API key, then reload this page.
         </p>
       )}
 
       {phase === "error" && error && (
-        <p role="alert" className="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+        <p role="alert" className="mb-6 rounded-control bg-danger-surface px-4 py-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -153,7 +153,7 @@ export default function HomePage() {
       {busy && <ProgressPanel events={events} elapsedSeconds={elapsed} onCancel={handleCancel} />}
 
       {phase !== "done" && phase !== "running" && (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-panel border border-edge bg-surface p-6 shadow-card">
           <SyllabusForm
             busy={busy}
             syllabusText={syllabusText}
@@ -175,13 +175,13 @@ export default function HomePage() {
             setRun(EMPTY_RUN);
             setError(null);
           }}
-          className="mt-8 w-full rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          className="mt-8 w-full rounded-control border border-edge-strong bg-surface px-6 py-3 text-sm font-semibold text-fg-muted transition hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2"
         >
           Generate another deck
         </button>
       )}
 
-      <footer className="mt-12 border-t border-slate-200 pt-6 text-xs leading-relaxed text-slate-500">
+      <footer className="mt-12 border-t border-edge pt-6 text-xs leading-relaxed text-fg-faint">
         <p>
           Always review generated slides before teaching. Each slide shows whether its content was
           web-researched, drawn from model knowledge, or flagged for review.
