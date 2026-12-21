@@ -22,7 +22,7 @@ from tests.conftest import make_settings
 ORIGIN = "http://localhost:3000"
 
 
-@pytest.fixture()
+@pytest.fixture
 def client() -> TestClient:
     # Demo mode keeps this test offline: it needs no model or search provider.
     return TestClient(create_app(make_settings(demo_mode=True, openrouter_api_key="")))
