@@ -153,17 +153,6 @@ def _sources_listing(slides: list[Slide]) -> list[str]:
             listing.append(f"{content_slide.slide_title}:")
             for source in content_slide.sources[:3]:
                 listing.append(f"    {source}")
-        # A research-grounded slide with no recorded URL must not read as
-        # "not researched". When at least one other slide has sources, the
-        # all-empty branch below never runs, so the gap is noted here instead.
-        without_urls = [
-            slide for slide in slides if slide.grounding is Grounding.RESEARCH and not slide.sources
-        ]
-        if without_urls:
-            noun = "slide" if len(without_urls) == 1 else "slides"
-            listing.append(
-                f"{len(without_urls)} research-grounded {noun} recorded no source URL."
-            )
         return listing
 
     # Grounding, not the URL list, decides whether research was used: the
@@ -180,6 +169,26 @@ def _sources_listing(slides: list[Slide]) -> list[str]:
     ]
 
 
+def _missing_url_note(slides: list[Slide]) -> str | None:
+    """Warn about research-grounded slides that recorded no URL.
+
+    When at least one other slide has sources, the all-empty listing branch
+    never runs, so a research slide with no recorded URL would read as
+    "not researched" unless it is called out. This note is kept separate from
+    the listing so a full source list can never push it off the slide.
+    """
+
+    if not any(slide.sources for slide in slides):
+        return None
+    without_urls = [
+        slide for slide in slides if slide.grounding is Grounding.RESEARCH and not slide.sources
+    ]
+    if not without_urls:
+        return None
+    noun = "slide" if len(without_urls) == 1 else "slides"
+    return f"{len(without_urls)} research-grounded {noun} recorded no source URL."
+
+
 def _add_sources_slide(presentation: Presentation, slides: list[Slide]) -> None:
     slide = presentation.slides.add_slide(_blank_layout(presentation))
 
@@ -191,20 +200,24 @@ def _add_sources_slide(presentation: Presentation, slides: list[Slide]) -> None:
     frame.word_wrap = True
 
     listing = _sources_listing(slides)
+    note = _missing_url_note(slides)
 
-    # The slide is a fixed size, so the source listing is capped. The review
-    # disclaimer is not part of that budget: it is the one warning the deck must
-    # always carry, so it is appended after the cap rather than competing for a
+    # The slide is a fixed size, so the source listing is capped. The no-URL
+    # note and the review disclaimer are the warnings the deck must always
+    # carry, so they are reserved outside the cap rather than competing for a
     # line inside it. This slide is the only place a deck names its sources, so
     # a capped listing reserves a line to say how many it dropped; without it a
     # truncated list reads as "those topics had no sources".
     footer = ["", "Review before teaching: automated content can contain errors."]
-    budget = _MAX_SOURCES_LINES - len(footer)
+    reserved = len(footer) + (1 if note else 0)
+    budget = _MAX_SOURCES_LINES - reserved
     shown = listing[:budget]
     if len(shown) < len(listing):
         shown = listing[: budget - 1]
         dropped = len(listing) - len(shown)
         shown.append(f"…and {dropped} more line{'s' if dropped != 1 else ''} not shown.")
+    if note:
+        shown.append(note)
     lines = shown + footer
 
     for index, line in enumerate(lines):
