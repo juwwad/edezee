@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-21):** 214 backend + harness tests,
+- **Quality gate (green as of 2026-12-20):** 211 backend + harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -31,29 +31,33 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-ADR 0001 is merged, so feature work is unblocked in dependency order: UI follows
-#61, persistence #70, model #77. #58 needs conversational endpoints plus
-persistence. #59's non-workflow backlog is cleared; the two `githubactions:*`
-findings are tracked on #60 (do not edit workflows).
-## Last run (2026-12-21)
-Roadmap still blocked (all UI issues need #61; #111 is the open tokens slice and
-#112 its QA log; persistence #70, model #77, #58, #59 has only the 2
-`githubactions:*` items tracked on #60). Took the defect path. Found that
-`POST /api/v1/generate` set its own `Access-Control-Expose-Headers` listing
-`X-Edezee-Slides`, but `CORSMiddleware(expose_headers=...)` overwrites it, so the
-header was unreadable from the browser while curl showed it. Fixed in
-`backend/app/main.py` (add the header to `expose_headers`, drop the route-level
-header); filed #113, branch `fix/cors-expose-slides`, 3 tests in
-`test_api_qa_2026_12_21_cors_expose.py` (2 fail pre-fix). After: 214 backend,
-mock 12/12, tsc 0, build OK. qa-log written. Skipped PR review for time.
-Next: merge-ready slices of #61 that do not touch `page.tsx`/`layout.tsx` (both
-are in #111) — otherwise keep auditing; a browser-level check of the CORS fix is
-still unverified.
+1. **#61 token layer is done** (PR #111). Next #61 slice is the shell — sidebar,
+   top bar, right rail, mobile drawer, Cmd/Ctrl+K — built on the token utilities
+   in `globals.css`. Do not reintroduce raw palette classes.
+2. ADR 0001 is merged, so the child `roadmap` issues are unblocked. Dependency
+   order: UI after #61 (slice it), persistence after #70, model after #77, #58
+   last (multi-part). #68 keyboard/ARIA work may run alongside UI issues.
+3. Sonar backlog (#59) is clear: `main` reports only the two `githubactions:*`
+   findings on `.github/workflows/python-app.yml`, tracked on #60.
+4. Keep `make mock-eval` at 12/12. Baseline 2026-12-20: 211 backend, mock 12/12,
+   `tsc` OK, eslint OK, build OK.
 
-## Earlier runs
-- **2026-12-19:** fixed mixed-provenance Sources slide (`_sources_listing`), PR #110.
-- **2026-12-17:** #59 Sonar fallback, split `baseline.py` `main()`, PR #107.
-- **2026-12-15/16:** parser zero-width fix; Sonar S3776 score plan.
+## Last run (2026-12-20)
+First slice of #61, the blocker for every other UI issue: the token layer.
+`frontend/app/globals.css` now defines the palette (canvas/surface/edge,
+four text levels, accent+status, `on-accent`, `focus`), 8pt/12pt radii
+(`rounded-control`/`rounded-panel`), `shadow-card`/`shadow-raised` and
+`--duration-fast|base`, plus a `prefers-color-scheme: dark` override and
+`color-scheme: dark`. All five UI files now use token utilities only; no
+hardcoded `slate/blue/red/emerald` classes remain. Branch
+`feat/61-design-tokens-dark-theme`, PR #111, Sonar 0 issues on the PR.
+Baseline == after: 211 tests, mock 12/12, build/tsc/eslint 0. No qa-log
+(feature). No browser here, so the render is unverified; the evidence is the
+compiled stylesheet.
+Next: the rest of #61 (sidebar, top bar, right rail, drawer, Cmd/Ctrl+K) on top
+of these tokens; then #68 keyboard/ARIA polish (its dependency note allows it
+alongside UI work). `main` Sonar is down to the 2 `githubactions:*` findings on
+#60. #44/#6 stay open, unlabelled, not mine to close.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6
