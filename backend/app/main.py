@@ -83,7 +83,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
-        expose_headers=["Content-Disposition", "X-Edezee-Diagnostics"],
+        # Browser JavaScript can only read the headers named here: CORSMiddleware
+        # overwrites any `Access-Control-Expose-Headers` set on the route, so a
+        # header listed only on the response is invisible to the UI.
+        expose_headers=["Content-Disposition", "X-Edezee-Diagnostics", "X-Edezee-Slides"],
     )
 
     @app.exception_handler(RequestValidationError)
@@ -140,7 +143,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Edezee-Diagnostics": json.dumps(diagnostics.model_dump(mode="json")),
             "X-Edezee-Slides": str(diagnostics.slides_generated),
-            "Access-Control-Expose-Headers": "Content-Disposition, X-Edezee-Diagnostics, X-Edezee-Slides",
         }
         return StreamingResponse(iter([deck_bytes]), media_type=PPTX_MIME, headers=headers)
 

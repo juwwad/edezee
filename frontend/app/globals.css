@@ -1,8 +1,77 @@
 @import "tailwindcss";
 
+/* Design tokens (ADR 0001, #61). Components use the token utilities only, so a
+   theme change is one edit here rather than a sweep through every component.
+   The palette is neutral, spacing follows Tailwind's 4pt scale, radii are
+   8pt/12pt, and every interactive surface draws its focus ring from --color-focus. */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+
+  /* Surfaces */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+
+  /* Lines */
+  --color-edge: #e2e8f0;
+  --color-edge-strong: #cbd5e1;
+
+  /* Text: four levels, each AA against --color-canvas and --color-surface. */
+  --color-fg: #0f172a;
+  --color-fg-muted: #334155;
+  --color-fg-subtle: #475569;
+  --color-fg-faint: #5f6f85;
+
+  /* Accent and status */
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-surface: #eff6ff;
+  --color-on-accent: #ffffff;
+  --color-focus: #2563eb;
+  --color-danger: #b91c1c;
+  --color-danger-surface: #fef2f2;
+  --color-success: #047857;
+  --color-success-surface: #ecfdf5;
+
+  /* Radii: control 8pt, panel 12pt. */
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --shadow-raised: 0 8px 24px -12px rgb(15 23 42 / 0.25);
+
+  /* Motion: 150-200ms, disabled under prefers-reduced-motion. */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+}
+
+/* Dark theme follows the OS preference until #61 lands the explicit toggle. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-canvas: #0b1220;
+    --color-surface: #111a2b;
+    --color-surface-muted: #1b2637;
+    --color-edge: #24334a;
+    --color-edge-strong: #33445f;
+    --color-fg: #e7edf7;
+    --color-fg-muted: #c3cee0;
+    --color-fg-subtle: #a9b7cd;
+    --color-fg-faint: #94a3b8;
+    --color-accent: #60a5fa;
+    --color-accent-hover: #93c5fd;
+    --color-accent-surface: #16243c;
+    --color-on-accent: #0b1220;
+    --color-focus: #93c5fd;
+    --color-danger: #fca5a5;
+    --color-danger-surface: #2a1416;
+    --color-success: #6ee7b7;
+    --color-success-surface: #0f2a24;
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+    --shadow-raised: 0 8px 24px -12px rgb(0 0 0 / 0.7);
+  }
 }
 
 /* The deck canvas preview uses the same 16:9 ratio as the generated file, so
@@ -20,12 +89,6 @@
   animation: edezee-pulse 1.6s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .step-active {
-    animation: none;
-  }
-}
-
 /* The generation bar uses the native <progress> element so it is exposed as a
    progressbar on every platform. Style the track and fill per engine. */
 .progress-bar {
@@ -34,22 +97,33 @@
   border: 0;
   border-radius: 9999px;
   overflow: hidden;
-  background-color: #f1f5f9;
+  background-color: var(--color-surface-muted);
 }
 
 .progress-bar::-webkit-progress-bar {
-  background-color: #f1f5f9;
+  background-color: var(--color-surface-muted);
   border-radius: 9999px;
 }
 
 .progress-bar::-webkit-progress-value {
-  background-color: #2563eb;
+  background-color: var(--color-accent);
   border-radius: 9999px;
-  transition: width 500ms;
+  transition: width var(--duration-base);
 }
 
 .progress-bar::-moz-progress-bar {
-  background-color: #2563eb;
+  background-color: var(--color-accent);
   border-radius: 9999px;
-  transition: width 500ms;
+  transition: width var(--duration-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-active {
+    animation: none;
+  }
+
+  .progress-bar::-webkit-progress-value,
+  .progress-bar::-moz-progress-bar {
+    transition: none;
+  }
 }

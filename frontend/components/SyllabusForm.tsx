@@ -61,8 +61,8 @@ export default function SyllabusForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       <div>
-        <label htmlFor="deck-title" className="block text-sm font-medium text-slate-700">
-          Deck title <span className="font-normal text-slate-500">(optional)</span>
+        <label htmlFor="deck-title" className="block text-sm font-medium text-fg-muted">
+          Deck title <span className="font-normal text-fg-faint">(optional)</span>
         </label>
         <input
           id="deck-title"
@@ -72,15 +72,15 @@ export default function SyllabusForm({
           disabled={busy}
           maxLength={200}
           placeholder="Introduction to Retrieval-Augmented Generation"
-          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500"
+          className="mt-2 w-full rounded-control border border-edge-strong bg-surface px-4 py-2.5 text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-surface-muted disabled:text-fg-faint"
         />
       </div>
 
       <div>
-        <label htmlFor="syllabus" className="block text-sm font-medium text-slate-700">
+        <label htmlFor="syllabus" className="block text-sm font-medium text-fg-muted">
           Syllabus topics
         </label>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-fg-faint">
           Paste one topic per line. Numbering, bullets and week headers are all fine.
         </p>
         <textarea
@@ -91,17 +91,17 @@ export default function SyllabusForm({
           disabled={busy}
           aria-describedby="syllabus-help"
           placeholder={"1. What is Next.js?\n2. Server vs. client components\n3. Data fetching strategies"}
-          className="mt-2 w-full resize-y rounded-lg border border-slate-300 bg-white px-4 py-3 font-mono text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-500"
+          className="mt-2 w-full resize-y rounded-control border border-edge-strong bg-surface px-4 py-3 font-mono text-sm leading-relaxed text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-surface-muted disabled:text-fg-faint"
         />
         <div className="mt-2 flex items-center justify-between">
-          <span id="syllabus-help" className="text-xs text-slate-500">
+          <span id="syllabus-help" className="text-xs text-fg-faint">
             Up to 40 topics per deck.
           </span>
           <button
             type="button"
             onClick={() => onSyllabusTextChange(SAMPLE_SYLLABUS)}
             disabled={busy}
-            className="text-xs font-medium text-blue-600 underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:text-slate-400"
+            className="text-xs font-medium text-accent underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2 disabled:text-fg-faint"
           >
             Use a sample syllabus
           </button>
@@ -109,17 +109,17 @@ export default function SyllabusForm({
       </div>
 
       <fieldset disabled={busy} className="space-y-3">
-        <legend className="text-sm font-medium text-slate-700">Depth</legend>
+        <legend className="text-sm font-medium text-fg-muted">Depth</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {DEPTH_OPTIONS.map((option) => {
             const selected = depth === option.value;
             return (
               <label
                 key={option.value}
-                className={`cursor-pointer rounded-xl border p-4 transition ${
+                className={`cursor-pointer rounded-panel border p-4 transition ${
                   selected
-                    ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600"
-                    : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-accent bg-accent-surface ring-1 ring-accent"
+                    : "border-edge bg-surface hover:border-edge-strong"
                 } ${busy ? "cursor-not-allowed opacity-70" : ""}`}
               >
                 <span className="flex items-center gap-3">
@@ -129,11 +129,11 @@ export default function SyllabusForm({
                     value={option.value}
                     checked={selected}
                     onChange={() => onDepthChange(option.value)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500"
+                    className="h-4 w-4 text-accent focus:ring-focus"
                   />
-                  <span className="text-sm font-semibold text-slate-900">{option.label}</span>
+                  <span className="text-sm font-semibold text-fg">{option.label}</span>
                 </span>
-                <span className="mt-2 block text-xs leading-relaxed text-slate-500">
+                <span className="mt-2 block text-xs leading-relaxed text-fg-faint">
                   {option.hint}
                 </span>
               </label>
@@ -143,7 +143,7 @@ export default function SyllabusForm({
       </fieldset>
 
       {localError && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+        <p role="alert" className="rounded-control bg-danger-surface px-4 py-3 text-sm text-danger">
           {localError}
         </p>
       )}
@@ -151,7 +151,7 @@ export default function SyllabusForm({
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded-lg bg-blue-600 px-6 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
+        className="w-full rounded-control bg-accent px-6 py-3 text-base font-semibold text-on-accent shadow-card transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-fg-faint"
       >
         {busy ? "Generating presentation…" : "Generate presentation"}
       </button>

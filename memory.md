@@ -6,7 +6,7 @@
   bring-your-own model. The decision and its non-goals live in
   `docs/adr/0001-v2-workspace-scope.md` (ADR 0001, issue #57). It supersedes the
   v1 non-goals ("not a chatbot", "no accounts", "no cloud storage").
-- **Quality gate (green as of 2026-12-22):** 215 backend + harness tests,
+- **Quality gate (green as of 2026-12-20):** 211 backend + harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK.
 
 ## Roadmap (epics)
@@ -31,34 +31,33 @@ Per-user isolation; BYO keys encrypted at rest and revocable; every slide names
 its producing model alongside `grounding`.
 
 ## Next Immediate Steps
-1. **ADR 0001 is merged** (`docs/adr/0001-v2-workspace-scope.md` on `main`), so
-   feature work is unblocked. Implement child `roadmap` issues in dependency
-   order: UI follows #61 (app shell), persistence follows #70, model follows #77.
-   #58 depends on conversational endpoints + persistence; most UI issues depend
-   on #61, which is large — slice it (tokens + shell first) rather than one PR.
-2. Sonar backlog (#59): after PR #107 (baseline.py `main` S3776) only one
-   non-workflow issue remains on `main` — `frontend/lib/api.ts:151`
-   `typescript:S3776`, addressed by open PR #106. The two `githubactions:*`
-   findings are tracked on #60; do not edit workflows.
-3. Keep `make mock-eval` at 12/12. Baseline 2026-12-15: 195 backend, mock 12/12,
-   `tsc` OK, lint OK, build OK.
+1. **#61 token layer is done** (PR #111). Next #61 slice is the shell — sidebar,
+   top bar, right rail, mobile drawer, Cmd/Ctrl+K — built on the token utilities
+   in `globals.css`. Do not reintroduce raw palette classes.
+2. ADR 0001 is merged, so the child `roadmap` issues are unblocked. Dependency
+   order: UI after #61 (slice it), persistence after #70, model after #77, #58
+   last (multi-part). #68 keyboard/ARIA work may run alongside UI issues.
+3. Sonar backlog (#59) is clear: `main` reports only the two `githubactions:*`
+   findings on `.github/workflows/python-app.yml`, tracked on #60.
+4. Keep `make mock-eval` at 12/12. Baseline 2026-12-20: 211 backend, mock 12/12,
+   `tsc` OK, eslint OK, build OK.
 
-## Last run (2026-12-22)
-Roadmap UI still coupled to the in-flight PR #111 (tokens slice of #61 rewrites
-`page.tsx`, components and `globals.css`), so a shell slice would conflict and
-ship inconsistent styling — left #61 for the run after #111 merges. Baseline
-green (215 tests, mock 12/12, build OK, tsc 0). Fixed a residual of #44: when the
-sources listing is capped, the "N research-grounded slide(s) recorded no source
-URL" note was appended inside the listing and dropped by the cap, losing the one
-warning that explains a research slide with no link. The note is now reserved
-outside the cap (branch `fix/44-sources-truncated-note`). 4 new tests in
-`test_pptx_qa_2026_12_22_sources_truncated_note.py` (2 fail pre-fix). qa-log written.
-Next: after #111 merges, build the shell (sidebar + top bar + responsive main
-pane) as the next #61 slice; then review #114 (CORS, fixes #113) when it lands.
-
-## Earlier runs
-- 2026-12-19: fixed #44 mixed-provenance residual (PR #110, `fix/sources-mixed-provenance`).
-- 2026-12-17: Sonar #59, split `baseline.py` `main()` (PR #107, 7 tests).
+## Last run (2026-12-20)
+First slice of #61, the blocker for every other UI issue: the token layer.
+`frontend/app/globals.css` now defines the palette (canvas/surface/edge,
+four text levels, accent+status, `on-accent`, `focus`), 8pt/12pt radii
+(`rounded-control`/`rounded-panel`), `shadow-card`/`shadow-raised` and
+`--duration-fast|base`, plus a `prefers-color-scheme: dark` override and
+`color-scheme: dark`. All five UI files now use token utilities only; no
+hardcoded `slate/blue/red/emerald` classes remain. Branch
+`feat/61-design-tokens-dark-theme`, PR #111, Sonar 0 issues on the PR.
+Baseline == after: 211 tests, mock 12/12, build/tsc/eslint 0. No qa-log
+(feature). No browser here, so the render is unverified; the evidence is the
+compiled stylesheet.
+Next: the rest of #61 (sidebar, top bar, right rail, drawer, Cmd/Ctrl+K) on top
+of these tokens; then #68 keyboard/ARIA polish (its dependency note allows it
+alongside UI work). `main` Sonar is down to the 2 `githubactions:*` findings on
+#60. #44/#6 stay open, unlabelled, not mine to close.
 
 ## Authoritative docs
 `requirements.md` §5 (v2 non-goals), `design.md` §5 (PPTX geometry) and §6

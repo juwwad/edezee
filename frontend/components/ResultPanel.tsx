@@ -15,9 +15,9 @@ const GROUNDING_LABEL: Record<Slide["grounding"], string> = {
 };
 
 const GROUNDING_STYLE: Record<Slide["grounding"], string> = {
-  research: "bg-emerald-50 text-emerald-700",
-  "model-knowledge": "bg-slate-100 text-slate-600",
-  placeholder: "bg-red-50 text-red-600",
+  research: "bg-success-surface text-success",
+  "model-knowledge": "bg-surface-muted text-fg-subtle",
+  placeholder: "bg-danger-surface text-danger",
 };
 
 export default function ResultPanel({
@@ -29,13 +29,13 @@ export default function ResultPanel({
 
   return (
     <section className="space-y-5">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-panel border border-edge bg-surface p-6 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-900">
+            <h2 className="text-lg font-bold tracking-tight text-fg">
               Your presentation is ready
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-fg-subtle">
               {diagnostics.slides_generated} slides ·{" "}
               {(diagnostics.total_latency_ms / 1000).toFixed(1)}s ·{" "}
               {diagnostics.research_used ? "web research on" : "model knowledge only"}
@@ -44,14 +44,14 @@ export default function ResultPanel({
           <button
             type="button"
             onClick={onDownload}
-            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="rounded-control bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-card transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2"
           >
             Download .pptx
           </button>
         </div>
 
         {reviewCount > 0 && (
-          <output className="mt-4 block rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+          <output className="mt-4 block rounded-control bg-danger-surface px-4 py-3 text-sm text-danger">
             {reviewCount} slide{reviewCount === 1 ? "" : "s"} could not be generated and need
             review before you teach:{" "}
             <span className="font-medium">{diagnostics.failed_topics.join(", ")}</span>
@@ -59,7 +59,7 @@ export default function ResultPanel({
         )}
 
         {diagnostics.warnings.length > 0 && (
-          <ul className="mt-4 space-y-1 text-xs text-slate-500">
+          <ul className="mt-4 space-y-1 text-xs text-fg-faint">
             {diagnostics.warnings.map((warning) => (
               <li key={warning}>· {warning}</li>
             ))}
@@ -71,14 +71,14 @@ export default function ResultPanel({
         {slides.map((slide) => (
           <article
             key={`${slide.slide_number}-${slide.topic}`}
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+            className="rounded-panel border border-edge bg-surface p-6 shadow-card"
           >
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-baseline gap-3">
-                <span className="text-xs font-semibold tabular-nums text-slate-400">
+                <span className="text-xs font-semibold tabular-nums text-fg-faint">
                   {String(slide.slide_number).padStart(2, "0")}
                 </span>
-                <h3 className="text-base font-semibold text-slate-900">{slide.slide_title}</h3>
+                <h3 className="text-base font-semibold text-fg">{slide.slide_title}</h3>
               </div>
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-medium ${GROUNDING_STYLE[slide.grounding]}`}
@@ -89,35 +89,35 @@ export default function ResultPanel({
 
             <ul className="mt-4 space-y-2">
               {slide.bullet_points.map((bullet) => (
-                <li key={bullet} className="flex gap-3 text-sm leading-relaxed text-slate-700">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                <li key={bullet} className="flex gap-3 text-sm leading-relaxed text-fg-muted">
+                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-surface0" />
                   <span>{bullet}</span>
                 </li>
               ))}
             </ul>
 
             {slide.speaker_notes && (
-              <details className="mt-4 rounded-lg bg-slate-50 px-4 py-3">
-                <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <details className="mt-4 rounded-control bg-surface-muted px-4 py-3">
+                <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-fg-faint">
                   Speaker notes
                 </summary>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{slide.speaker_notes}</p>
+                <p className="mt-2 text-sm leading-relaxed text-fg-subtle">{slide.speaker_notes}</p>
               </details>
             )}
 
             {slide.error && (
-              <p className="mt-3 text-xs text-red-600">Reason: {slide.error}</p>
+              <p className="mt-3 text-xs text-danger">Reason: {slide.error}</p>
             )}
 
             {slide.sources.length > 0 && (
               <ul className="mt-3 space-y-1">
                 {slide.sources.slice(0, 3).map((source) => (
-                  <li key={source} className="truncate text-xs text-slate-400">
+                  <li key={source} className="truncate text-xs text-fg-faint">
                     <a
                       href={source}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="underline-offset-2 hover:text-slate-600 hover:underline"
+                      className="underline-offset-2 hover:text-fg-subtle hover:underline"
                     >
                       {source}
                     </a>
