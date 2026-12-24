@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import AppShell from "@/components/AppShell";
 import ProgressPanel from "@/components/ProgressPanel";
 import ResultPanel from "@/components/ResultPanel";
 import SyllabusForm from "@/components/SyllabusForm";
@@ -117,11 +118,20 @@ export default function HomePage() {
     }
   }, [run]);
 
+  const resetToForm = useCallback(() => {
+    abortRef.current?.abort();
+    stopTimer();
+    setPhase("idle");
+    setRun(EMPTY_RUN);
+    setError(null);
+  }, [stopTimer]);
+
   const busy = phase === "running";
   const ready = health?.llm_configured === true;
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <AppShell busy={busy} modelReady={health ? ready : null} onNewDeck={resetToForm}>
+      <div className="mx-auto max-w-2xl px-6 py-12">
       <header className="mb-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-accent">Edezee</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">
@@ -170,11 +180,7 @@ export default function HomePage() {
       {phase === "done" && (
         <button
           type="button"
-          onClick={() => {
-            setPhase("idle");
-            setRun(EMPTY_RUN);
-            setError(null);
-          }}
+          onClick={resetToForm}
           className="mt-8 w-full rounded-control border border-edge-strong bg-surface px-6 py-3 text-sm font-semibold text-fg-muted transition hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2"
         >
           Generate another deck
@@ -187,6 +193,7 @@ export default function HomePage() {
           web-researched, drawn from model knowledge, or flagged for review.
         </p>
       </footer>
-    </main>
+      </div>
+    </AppShell>
   );
 }

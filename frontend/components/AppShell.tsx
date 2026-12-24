@@ -1,0 +1,152 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+interface AppShellProps {
+  children: React.ReactNode;
+  /** Disables the "New deck" action while a generation is in flight. */
+  busy: boolean;
+  /** `null` until the health check resolves, so the chip stays hidden. */
+  modelReady: boolean | null;
+  onNewDeck: () => void;
+}
+
+function MenuIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
+      <path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11a1.5 1.5 0 0 1 0 3h-11A1.5 1.5 0 0 1 3 5.5Zm0 4.5A1.5 1.5 0 0 1 4.5 8.5h11a1.5 1.5 0 0 1 0 3h-11A1.5 1.5 0 0 1 3 10Zm1.5 3A1.5 1.5 0 0 0 3 14.5 1.5 1.5 0 0 0 4.5 16h11a1.5 1.5 0 0 0 0-3h-11Z" />
+    </svg>
+  );
+}
+
+function PanelIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
+      <path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h11A1.5 1.5 0 0 1 17 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15.5v-11ZM9 5H5v10h4V5Z" />
+    </svg>
+  );
+}
+
+/**
+ * The v2 workspace frame (design.md §6): a collapsible left sidebar, a top bar
+ * and the main pane. It is presentational - it holds no pipeline state - so the
+ * page keeps ownership of generation and passes only its chrome flags in.
+ */
+export default function AppShell({ children, busy, modelReady, onNewDeck }: Readonly<AppShellProps>) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        if (window.matchMedia("(min-width: 1024px)").matches) {
+          setCollapsed((value) => !value);
+        } else {
+          setDrawerOpen((value) => !value);
+        }
+      } else if (event.key === "Escape") {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const handleNewDeck = useCallback(() => {
+    setDrawerOpen(false);
+    onNewDeck();
+  }, [onNewDeck]);
+
+  return (
+    <div className="min-h-screen bg-canvas lg:flex">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-fg focus:shadow-raised focus:outline-none focus:ring-2 focus:ring-focus"
+      >
+        Skip to content
+      </a>
+
+      {drawerOpen && (
+        <button
+          type="button"
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={() => setDrawerOpen(false)}
+          className="fixed inset-0 z-30 bg-fg/40 lg:hidden"
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r border-edge bg-surface px-4 py-5 shadow-raised transition-transform duration-200 ease-out motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 lg:shadow-none ${
+          drawerOpen ? "translate-x-0" : "-translate-x-full"
+        } ${collapsed ? "lg:hidden" : ""}`}
+      >
+        <div className="px-2">
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent">Edezee</p>
+          <p className="mt-1 text-lg font-bold tracking-tight text-fg">Workspace</p>
+        </div>
+
+        <nav aria-label="Workspace" className="mt-6">
+          <button
+            type="button"
+            onClick={handleNewDeck}
+            disabled={busy}
+            className="flex w-full items-center gap-2 rounded-control bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            New deck
+          </button>
+        </nav>
+
+        <p className="mt-auto px-2 text-xs leading-relaxed text-fg-faint">
+          Saved decks, conversation history and settings will appear here as the workspace
+          grows.
+        </p>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-edge bg-canvas px-4 py-3 lg:px-6">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen((value) => !value)}
+            aria-expanded={drawerOpen}
+            aria-controls="app-sidebar"
+            aria-label="Toggle sidebar"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-control text-fg-muted transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 lg:hidden"
+          >
+            <MenuIcon />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-pressed={collapsed}
+            aria-controls="app-sidebar"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden h-10 w-10 items-center justify-center rounded-control text-fg-muted transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 lg:inline-flex"
+          >
+            <PanelIcon />
+          </button>
+
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">Generate deck</p>
+
+          {modelReady !== null && (
+            <span
+              className={`hidden shrink-0 rounded-control px-2 py-1 text-xs font-semibold sm:inline ${
+                modelReady
+                  ? "bg-success-surface text-success"
+                  : "bg-danger-surface text-danger"
+              }`}
+            >
+              {modelReady ? "Model ready" : "Model not configured"}
+            </span>
+          )}
+        </header>
+
+        <main id="main" className="min-w-0 flex-1">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
