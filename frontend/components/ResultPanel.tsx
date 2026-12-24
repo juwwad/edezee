@@ -90,7 +90,7 @@ export default function ResultPanel({
             <ul className="mt-4 space-y-2">
               {slide.bullet_points.map((bullet) => (
                 <li key={bullet} className="flex gap-3 text-sm leading-relaxed text-fg-muted">
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-surface0" />
+                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                   <span>{bullet}</span>
                 </li>
               ))}
