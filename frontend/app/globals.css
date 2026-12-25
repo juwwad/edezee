@@ -127,3 +127,8 @@
     transition: none;
   }
 }
+
+/* Command palette uses a native <dialog>; dim the page behind it. */
+.palette-dialog::backdrop {
+  background-color: color-mix(in srgb, var(--color-fg) 40%, transparent);
+}
