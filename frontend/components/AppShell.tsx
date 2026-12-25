@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import CommandPalette, { type Command } from "@/components/CommandPalette";
+
 interface AppShellProps {
   children: React.ReactNode;
   /** Disables the "New deck" action while a generation is in flight. */
@@ -9,6 +11,10 @@ interface AppShellProps {
   /** `null` until the health check resolves, so the chip stays hidden. */
   modelReady: boolean | null;
   onNewDeck: () => void;
+  /** Offered in the command palette only while a deck can be saved. */
+  onDownload?: () => void;
+  /** Offered in the command palette only while a run is in flight. */
+  onCancel?: () => void;
 }
 
 function MenuIcon() {
@@ -32,9 +38,17 @@ function PanelIcon() {
  * and the main pane. It is presentational - it holds no pipeline state - so the
  * page keeps ownership of generation and passes only its chrome flags in.
  */
-export default function AppShell({ children, busy, modelReady, onNewDeck }: Readonly<AppShellProps>) {
+export default function AppShell({
+  children,
+  busy,
+  modelReady,
+  onNewDeck,
+  onDownload,
+  onCancel,
+}: Readonly<AppShellProps>) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -45,8 +59,12 @@ export default function AppShell({ children, busy, modelReady, onNewDeck }: Read
         } else {
           setDrawerOpen((value) => !value);
         }
+      } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
       } else if (event.key === "Escape") {
         setDrawerOpen(false);
+        setPaletteOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -57,6 +75,37 @@ export default function AppShell({ children, busy, modelReady, onNewDeck }: Read
     setDrawerOpen(false);
     onNewDeck();
   }, [onNewDeck]);
+
+  const commands: Command[] = [
+    ...(busy && onCancel
+      ? [{ id: "cancel-generation", label: "Cancel generation", hint: "Stop now", run: onCancel }]
+      : []),
+    ...(onDownload
+      ? [
+          {
+            id: "download-deck",
+            label: "Download deck (.pptx)",
+            hint: "Save file",
+            keywords: "export save powerpoint",
+            run: onDownload,
+          },
+        ]
+      : []),
+    {
+      id: "new-deck",
+      label: "New deck",
+      hint: "Start over",
+      keywords: "reset clear form",
+      run: handleNewDeck,
+    },
+    {
+      id: "focus-syllabus",
+      label: "Focus syllabus input",
+      hint: "Paste topics",
+      keywords: "form textarea paste",
+      run: () => document.getElementById("syllabus")?.focus(),
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">
@@ -130,6 +179,22 @@ export default function AppShell({ children, busy, modelReady, onNewDeck }: Read
 
           <p className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">Generate deck</p>
 
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command palette"
+            aria-keyshortcuts="Control+K Meta+K"
+            className="hidden items-center gap-1.5 rounded-control border border-edge bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-subtle transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:inline-flex"
+          >
+            <span>Commands</span>
+            <kbd
+              aria-hidden="true"
+              className="rounded border border-edge bg-surface-muted px-1 font-sans text-[10px] text-fg-faint"
+            >
+              ⌘K
+            </kbd>
+          </button>
+
           {modelReady !== null && (
             <span
               className={`hidden shrink-0 rounded-control px-2 py-1 text-xs font-semibold sm:inline ${
@@ -147,6 +212,8 @@ export default function AppShell({ children, busy, modelReady, onNewDeck }: Read
           {children}
         </main>
       </div>
+
+      <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }
