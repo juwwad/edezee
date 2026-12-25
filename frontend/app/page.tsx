@@ -130,7 +130,13 @@ export default function HomePage() {
   const ready = health?.llm_configured === true;
 
   return (
-    <AppShell busy={busy} modelReady={health ? ready : null} onNewDeck={resetToForm}>
+    <AppShell
+      busy={busy}
+      modelReady={health ? ready : null}
+      onNewDeck={resetToForm}
+      onDownload={phase === "done" && run.blob ? handleDownload : undefined}
+      onCancel={busy ? handleCancel : undefined}
+    >
       <div className="mx-auto max-w-2xl px-6 py-12">
       <header className="mb-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-accent">Edezee</p>
