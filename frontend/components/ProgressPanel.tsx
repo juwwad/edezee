@@ -37,9 +37,9 @@ export default function ProgressPanel({
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-fg">Generating your deck</h2>
-          <p role="status" aria-atomic="true" className="mt-1 text-sm text-fg-subtle">
+          <output aria-atomic="true" className="mt-1 block text-sm text-fg-subtle">
             {statusText}
-          </p>
+          </output>
         </div>
         <span className="shrink-0 rounded-full bg-surface-muted px-3 py-1 text-xs font-medium tabular-nums text-fg-subtle">
           <span className="sr-only">Elapsed: </span>

@@ -24,7 +24,10 @@ FRONTEND = REPO_ROOT / "frontend"
 PROGRESS_PANEL = FRONTEND / "components" / "ProgressPanel.tsx"
 HOME_PAGE = FRONTEND / "app" / "page.tsx"
 
+# `<output>` has an implicit `status` role, so it is a live region without any
+# ARIA attribute (Sonar `S6819` prefers it over `role="status"`).
 LIVE_REGION = re.compile(r'aria-live\s*=|\brole\s*=\s*"status"')
+LIVE_TAGS = {"output"}
 OPEN_TAG = re.compile(r"<([A-Za-z][\w.]*)(?=[\s/>])")
 
 
@@ -78,7 +81,7 @@ def _tag_inner(source: str, name: str, end: int) -> str:
 
 
 def _live_regions(path: Path) -> list[tuple[int, str, str]]:
-    """Every element that carries ``aria-live`` or ``role="status"``.
+    """Every live region: ``<output>`` or an explicit ``aria-live``/``role``.
 
     Returns ``(line, attributes, inner_text)`` tuples.
     """
@@ -86,11 +89,12 @@ def _live_regions(path: Path) -> list[tuple[int, str, str]]:
     regions: list[tuple[int, str, str]] = []
     for match in OPEN_TAG.finditer(source):
         end = _tag_end(source, match.start())
-        attributes = source[match.start() + 1 + len(match.group(1)) : end - 1]
-        if not LIVE_REGION.search(attributes):
+        name = match.group(1)
+        attributes = source[match.start() + 1 + len(name) : end - 1]
+        if name not in LIVE_TAGS and not LIVE_REGION.search(attributes):
             continue
         line = source.count("\n", 0, match.start()) + 1
-        inner = "" if source[end - 2] == "/" else _tag_inner(source, match.group(1), end)
+        inner = "" if source[end - 2] == "/" else _tag_inner(source, name, end)
         regions.append((line, attributes, inner))
     return regions
 
@@ -154,7 +158,10 @@ def test_completion_is_announced_from_a_region_that_stays_mounted() -> None:
     assert "sr-only" in attributes, (
         "the completion region is heard, not seen; it must be visually hidden"
     )
-    assert "run.diagnostics" in inner and "run.diagnostics" not in attributes, (
+    assert "run.diagnostics" in inner, (
+        "the deck-ready text must be the region's content"
+    )
+    assert "run.diagnostics" not in attributes, (
         "the deck-ready text must be the region's changing content, not a condition on the "
         "region itself - a region inserted with its text is not announced reliably"
     )

@@ -160,19 +160,16 @@ export default function HomePage() {
       {/* Always mounted so a change to its text is announced. Progress and
           completion are otherwise silent to a screen reader: the panel that
           carried them unmounts. */}
-      <p role="status" className="sr-only">
+      <output className="sr-only">
         {phase === "done" && run.diagnostics
           ? `Deck ready: ${run.diagnostics.slides_generated} slides. The download button is next.`
           : ""}
-      </p>
+      </output>
 
       {phase === "cancelled" && (
-        <p
-          role="status"
-          className="mb-6 rounded-control border border-edge bg-surface-muted px-4 py-3 text-sm text-fg-muted"
-        >
+        <output className="mb-6 block rounded-control border border-edge bg-surface-muted px-4 py-3 text-sm text-fg-muted">
           Generation cancelled. Nothing was downloaded, and your syllabus is still in the form.
-        </p>
+        </output>
       )}
 
       {phase === "error" && error && (
