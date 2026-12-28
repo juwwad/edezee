@@ -22,21 +22,27 @@ export default function ProgressPanel({
   const total = latest?.total ?? 0;
   const completed = latest?.completed ?? 0;
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const stage = latest?.message ?? "Starting the pipeline…";
+  // One live region, on the visible message, and the elapsed timer sits outside
+  // it. A live region that wrapped the timer spoke the whole panel once per
+  // second and drowned the real progress message.
+  const statusText =
+    total > 0 ? `${stage} — ${completed} of ${total} topics processed` : stage;
 
   return (
     <section
-      aria-live="polite"
       aria-busy="true"
       className="rounded-panel border border-edge bg-surface p-6 shadow-card"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-fg">Generating your deck</h2>
-          <p className="mt-1 text-sm text-fg-subtle">
-            {latest?.message ?? "Starting the pipeline…"}
-          </p>
+          <output aria-atomic="true" className="mt-1 block text-sm text-fg-subtle">
+            {statusText}
+          </output>
         </div>
         <span className="shrink-0 rounded-full bg-surface-muted px-3 py-1 text-xs font-medium tabular-nums text-fg-subtle">
+          <span className="sr-only">Elapsed: </span>
           {elapsedSeconds}s
         </span>
       </div>
@@ -47,12 +53,6 @@ export default function ProgressPanel({
         max={100}
         aria-label="Generation progress"
       />
-
-      {total > 0 && (
-        <p className="mt-2 text-xs tabular-nums text-fg-faint">
-          {completed} of {total} topics processed
-        </p>
-      )}
 
       <ol className="mt-5 space-y-2">
         {events.slice(-4).map((event, index, visible) => (

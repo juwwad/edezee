@@ -17,7 +17,7 @@ import {
   type Slide,
 } from "@/lib/api";
 
-type Phase = "idle" | "running" | "done" | "error";
+type Phase = "idle" | "running" | "done" | "error" | "cancelled";
 
 interface RunState {
   slides: Slide[];
@@ -90,8 +90,9 @@ export default function HomePage() {
         setPhase("done");
       } catch (error_) {
         if (controller.signal.aborted) {
-          setPhase("idle");
-          setError("Generation cancelled.");
+          // A new-deck reset has already moved on; only a live run becomes
+          // "cancelled".
+          setPhase((current) => (current === "running" ? "cancelled" : current));
         } else {
           setPhase("error");
           setError(
@@ -154,6 +155,21 @@ export default function HomePage() {
           The slide generator is not configured on the server. Ask your administrator to set the
           model API key, then reload this page.
         </p>
+      )}
+
+      {/* Always mounted so a change to its text is announced. Progress and
+          completion are otherwise silent to a screen reader: the panel that
+          carried them unmounts. */}
+      <output className="sr-only">
+        {phase === "done" && run.diagnostics
+          ? `Deck ready: ${run.diagnostics.slides_generated} slides. The download button is next.`
+          : ""}
+      </output>
+
+      {phase === "cancelled" && (
+        <output className="mb-6 block rounded-control border border-edge bg-surface-muted px-4 py-3 text-sm text-fg-muted">
+          Generation cancelled. Nothing was downloaded, and your syllabus is still in the form.
+        </output>
       )}
 
       {phase === "error" && error && (
