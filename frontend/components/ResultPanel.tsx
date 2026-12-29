@@ -1,6 +1,6 @@
 "use client";
 
-import type { Diagnostics, Slide } from "@/lib/api";
+import type { Diagnostics, Grounding, Slide } from "@/lib/api";
 
 interface ResultPanelProps {
   slides: Slide[];
@@ -8,16 +8,27 @@ interface ResultPanelProps {
   onDownload: () => void;
 }
 
-const GROUNDING_LABEL: Record<Slide["grounding"], string> = {
+const GROUNDING_ORDER: Grounding[] = ["research", "model-knowledge", "placeholder"];
+
+const GROUNDING_LABEL: Record<Grounding, string> = {
   research: "Web-researched",
   "model-knowledge": "Model knowledge",
   placeholder: "Needs review",
 };
 
-const GROUNDING_STYLE: Record<Slide["grounding"], string> = {
+const GROUNDING_STYLE: Record<Grounding, string> = {
   research: "bg-success-surface text-success",
   "model-knowledge": "bg-surface-muted text-fg-subtle",
   placeholder: "bg-danger-surface text-danger",
+};
+
+// Each badge carries a one-line meaning so a reader knows how far to trust the
+// slide. It is visible as a legend (keyboard and touch users) and repeated as a
+// `title` on every badge (pointer users), never hover-only.
+const GROUNDING_HELP: Record<Grounding, string> = {
+  research: "Researched on the web; sources are listed on the slide.",
+  "model-knowledge": "Written from the model's own knowledge, with no web research.",
+  placeholder: "Generation failed after retries; add content before you teach it.",
 };
 
 export default function ResultPanel({
@@ -67,6 +78,22 @@ export default function ResultPanel({
         )}
       </div>
 
+      <ul
+        aria-label="What the slide badges mean"
+        className="grid gap-3 rounded-panel border border-edge bg-surface-muted px-4 py-3 text-xs text-fg-subtle sm:grid-cols-3"
+      >
+        {GROUNDING_ORDER.map((grounding) => (
+          <li key={grounding}>
+            <span
+              className={`rounded-full px-2 py-0.5 font-medium ${GROUNDING_STYLE[grounding]}`}
+            >
+              {GROUNDING_LABEL[grounding]}
+            </span>
+            <span className="mt-1 block leading-relaxed">{GROUNDING_HELP[grounding]}</span>
+          </li>
+        ))}
+      </ul>
+
       <div className="space-y-4">
         {slides.map((slide) => (
           <article
@@ -81,6 +108,7 @@ export default function ResultPanel({
                 <h3 className="text-base font-semibold text-fg">{slide.slide_title}</h3>
               </div>
               <span
+                title={GROUNDING_HELP[slide.grounding]}
                 className={`rounded-full px-2.5 py-1 text-xs font-medium ${GROUNDING_STYLE[slide.grounding]}`}
               >
                 {GROUNDING_LABEL[slide.grounding]}
