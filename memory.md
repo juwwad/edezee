@@ -33,20 +33,19 @@
 `requirements.md` §5, `design.md` §5-§6, `architecture.md`, `rules.md`,
 `docs/adr/0001-v2-workspace-scope.md`.
 
-## Open threads (2026-12-25)
-- `main` has no open PRs (all merged through #119); worktree is clean.
+## Open threads (2026-12-29)
+- `main` @ b165b99 (PR #121 merged); one PR open: #66 grounding-badge help.
 - #44 is **already fixed on `main`** (via #117); #6 = managed-proxy/team config
   (HTTP 403) and #60 = workflow edits - both human, not code fixes.
 
-## Last run (2026-12-25)
-Baseline green (220 tests, mock-eval 12/12, build/tsc/lint 0). No actionable
-defect issue, so shipped the #61 command-palette slice:
-`frontend/components/CommandPalette.tsx` (accessible combobox dialog, filter,
-Arrow/Home/End/Enter/Esc, aria-activedescendant, focus restore) rendered by
-`AppShell.tsx`; Cmd/Ctrl+K toggles it, header "Commands ⌘K" button opens it.
-Commands come from AppShell props (`onNewDeck`, `onDownload`, `onCancel`) so the
-React-Compiler lint does not trace refs; `page.tsx` passes them.
-Verified in a real production build (`next start`) with the browser: trigger
-opens the palette, typing filters, running "Focus syllabus input" closes it and
-focuses the textarea. Cmd/Ctrl+K keypress itself not exercised (no key tool).
-Branch `feat/61-command-palette`.
+## Last run (2026-12-29)
+Baseline green (224 tests, mock-eval 12/12, build/tsc/lint 0). Shipped a slice of
+#66 "tooltips for the three grounding badges": `ResultPanel.tsx` now has
+`GROUNDING_HELP` + `GROUNDING_ORDER`, a visible legend (`<ul
+aria-label="What the slide badges mean">`) and a `title` on each badge, so
+keyboard/touch users get the meaning too (not hover-only). New test
+`backend/tests/test_frontend_grounding_qa_2026_12_29_badge_help.py` walks the
+JSX. Verified: 227 tests, 12/12, build/tsc/lint 0. Branch
+`feat/66-grounding-badge-help`. #66 still open: onboarding modal, 3-4 starter
+syllabi, parse-failure help, per-user dismissal.
+
