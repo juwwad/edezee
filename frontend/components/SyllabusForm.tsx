@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Depth } from "@/lib/api";
 
 interface SyllabusFormProps {
@@ -47,11 +47,15 @@ export default function SyllabusForm({
   onSubmit,
 }: Readonly<SyllabusFormProps>) {
   const [localError, setLocalError] = useState<string | null>(null);
+  const syllabusRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!syllabusText.trim()) {
       setLocalError("Add at least one syllabus topic before generating.");
+      // Move focus to the invalid field so a keyboard or screen-reader user
+      // lands on the problem instead of hearing an alert with no way to it.
+      syllabusRef.current?.focus();
       return;
     }
     setLocalError(null);
@@ -85,11 +89,13 @@ export default function SyllabusForm({
         </p>
         <textarea
           id="syllabus"
+          ref={syllabusRef}
           rows={10}
           value={syllabusText}
           onChange={(event) => onSyllabusTextChange(event.target.value)}
           disabled={busy}
-          aria-describedby="syllabus-help"
+          aria-invalid={localError ? true : undefined}
+          aria-describedby={localError ? "syllabus-help syllabus-error" : "syllabus-help"}
           placeholder={"1. What is Next.js?\n2. Server vs. client components\n3. Data fetching strategies"}
           className="mt-2 w-full resize-y rounded-control border border-edge-strong bg-surface px-4 py-3 font-mono text-sm leading-relaxed text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-focus disabled:bg-surface-muted disabled:text-fg-faint"
         />
@@ -143,7 +149,11 @@ export default function SyllabusForm({
       </fieldset>
 
       {localError && (
-        <p role="alert" className="rounded-control bg-danger-surface px-4 py-3 text-sm text-danger">
+        <p
+          id="syllabus-error"
+          role="alert"
+          className="rounded-control bg-danger-surface px-4 py-3 text-sm text-danger"
+        >
           {localError}
         </p>
       )}

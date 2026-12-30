@@ -4,7 +4,7 @@
 - **Phase:** v2 - public beta. v1 is complete and shipped.
 - **Scope:** v2 adds a chat-first workspace, accounts, persistence and
   bring-your-own model. Decision + non-goals: `docs/adr/0001-v2-workspace-scope.md` (#57).
-- **Quality gate (green, 2026-12-25):** 220 backend + harness tests,
+- **Quality gate (green, 2026-12-30):** 224 backend + harness tests,
   `make mock-eval` 12/12, frontend build OK, `tsc --noEmit` OK, `npm run lint` OK.
 
 ## Roadmap (epics)
@@ -24,9 +24,13 @@
    (this run) are on `main`. Still open: sidebar nav once #63/#64/#67 exist;
    slide-preview right rail (needs #65); sidebar-state persistence (needs a
    hydration-safe store); screenshots at 4 widths + Lighthouse/axe.
-2. `#68` keyboard/ARIA polish may run alongside UI issues.
+2. `#68` keyboard/ARIA polish may run alongside UI issues. PR #123 (open)
+   associates the syllabus validation error with the textarea (`aria-invalid`,
+   `aria-describedby`, focus move). Next slice: the mobile sidebar drawer stays
+   tabbable/off-screen when closed (needs a hydration-safe responsive `inert`).
 3. Sonar `main` has only the two `githubactions:*` findings on
    `.github/workflows/python-app.yml`, tracked on #60 (workflow edits = human).
+   PR #123 Sonar = 0 issues.
 4. Keep `make mock-eval` at 12/12.
 
 ## Authoritative docs
