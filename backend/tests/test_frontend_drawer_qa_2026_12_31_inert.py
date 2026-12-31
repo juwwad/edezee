@@ -60,7 +60,8 @@ def test_both_guards_share_one_flag() -> None:
     aside = _opening_tag("app-sidebar")
     inert = re.search(r"\binert=\{([^}]+)\}", aside)
     hidden = re.search(r"aria-hidden=\{([^}]+)\}", aside)
-    assert inert and hidden
+    assert inert, "the drawer has no `inert` attribute"
+    assert hidden, "the drawer has no `aria-hidden` attribute"
     assert inert.group(1).strip() == hidden.group(1).strip(), (
         "inert and aria-hidden must be bound to the same condition"
     )
@@ -121,7 +122,10 @@ def test_first_render_matches_the_server() -> None:
     match = re.search(r"const\s*\[\s*desktop\s*,\s*setDesktop\s*\]\s*=\s*useState<([^>]+)>\(\s*([^)]*)\)", source)
     assert match, "no `desktop` responsive state in AppShell.tsx"
     kind, initial = match.group(1).strip(), match.group(2).strip()
-    assert "null" in kind and initial == "null", (
+    assert "null" in kind, (
+        f"the responsive state must allow `null` (unknown), not just {kind!r}"
+    )
+    assert initial == "null", (
         "the responsive state must start as `null` (unknown): a `false` or `true` "
         "initial value desynchronises the first client render from the server's"
     )
