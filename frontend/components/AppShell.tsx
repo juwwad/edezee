@@ -49,6 +49,15 @@ export default function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [desktop, setDesktop] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setDesktop(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -107,6 +116,12 @@ export default function AppShell({
     },
   ];
 
+  // Below 1024px the drawer is translated off-canvas, which hides it visually
+  // but leaves it in the tab order and the accessibility tree. `inert` takes it
+  // out of both. `desktop` is `null` until the media query resolves so the first
+  // client render matches the server's.
+  const drawerHidden = desktop === false && !drawerOpen;
+
   return (
     <div className="min-h-screen bg-canvas lg:flex">
       <a
@@ -128,6 +143,8 @@ export default function AppShell({
 
       <aside
         id="app-sidebar"
+        inert={drawerHidden}
+        aria-hidden={drawerHidden}
         className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r border-edge bg-surface px-4 py-5 shadow-raised transition-transform duration-200 ease-out motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 lg:shadow-none ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "lg:hidden" : ""}`}
