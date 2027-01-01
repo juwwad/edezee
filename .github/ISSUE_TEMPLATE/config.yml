@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/juwwad/edezee/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue.
+  - name: Question or idea
+    url: https://github.com/juwwad/edezee/blob/main/CONTRIBUTING.md
+    about: How to set up the project, run the gates and send a pull request.

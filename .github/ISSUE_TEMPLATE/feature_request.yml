@@ -1,0 +1,67 @@
+name: Feature request
+description: Propose something Edezee should do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Scope is versioned. What is in scope today is decided by
+        [ADR 0001](https://github.com/juwwad/edezee/blob/main/docs/adr/0001-v2-workspace-scope.md)
+        and the open roadmap issues. A request outside that scope needs a new
+        decision in `docs/adr/` before it can be built, so say what changes if the
+        idea is not taken.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: The teaching or operating problem, not the implementation.
+      placeholder: When a topic fails, I cannot tell whether retrying would help or whether my syllabus line was ambiguous.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: The smallest version that would help.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including doing nothing, or fixing it outside the product.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change is this?
+      options:
+        - Deck quality (content, grounding, notes)
+        - UX or interface
+        - Syllabus parsing
+        - Model or provider support
+        - Operations, deployment or CI
+        - Documentation
+        - Evaluation or tests
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Architecture check
+      description: These are not negotiable. See AGENTS.md.
+      options:
+        - label: This keeps one model call per topic (no whole-syllabus batching).
+          required: false
+        - label: This keeps a deck finishing even when a topic fails.
+          required: false
+        - label: This keeps web research optional.
+          required: false
+        - label: This keeps `grounding` recorded on every slide.
+          required: false
