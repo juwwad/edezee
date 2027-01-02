@@ -139,7 +139,7 @@ export default function ResultPanel({
 
             {slide.sources.length > 0 && (
               <ul className="mt-3 space-y-1">
-                {slide.sources.slice(0, 3).map((source) => (
+                {slide.sources.map((source) => (
                   <li key={source} className="truncate text-xs text-fg-faint">
                     <a
                       href={source}
