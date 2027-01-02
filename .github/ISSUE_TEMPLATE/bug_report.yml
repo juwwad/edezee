@@ -1,0 +1,100 @@
+name: Bug report
+description: Something produced a wrong, broken or missing deck
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The most useful thing you can give is the exact
+        syllabus shape that triggered it and whether web research was on.
+
+        Do not paste a real API key. Redact private course material.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+      placeholder: The deck downloaded, but slide 3 was a placeholder and the warning said the topic failed all retries.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Steps, or the smallest syllabus that still shows the bug. `DEMO_MODE=true` reproduces most issues without an API key.
+      placeholder: |
+        1. cd backend && DEMO_MODE=true ./run.sh
+        2. cd frontend && npm run dev
+        3. Paste a two-topic syllabus
+        4. Generate
+    validations:
+      required: true
+
+  - type: textarea
+    id: syllabus
+    attributes:
+      label: Syllabus input (redacted)
+      description: The topic text you pasted, if it matters.
+      render: text
+    validations:
+      required: false
+
+  - type: dropdown
+    id: depth
+    attributes:
+      label: Depth
+      options:
+        - High-level overview
+        - In-depth technical
+    validations:
+      required: false
+
+  - type: dropdown
+    id: research
+    attributes:
+      label: Web research
+      description: Was a Tavily key configured?
+      options:
+        - "On"
+        - "Off"
+        - Not sure
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it look wrong?
+      multiple: true
+      options:
+        - Backend API
+        - Frontend UI
+        - Parser (syllabus text)
+        - Research (Tavily)
+        - Drafting (model call)
+        - PPTX output
+        - Evaluation harness
+        - Documentation
+    validations:
+      required: false
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python and Node version, and the model id if you set one.
+      placeholder: macOS 15, Python 3.12, Node 22, one OpenRouter model id
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This report contains no API keys or private data.
+          required: true
