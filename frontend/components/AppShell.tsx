@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import CommandPalette, { type Command } from "@/components/CommandPalette";
 
@@ -21,6 +21,14 @@ function MenuIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
       <path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11a1.5 1.5 0 0 1 0 3h-11A1.5 1.5 0 0 1 3 5.5Zm0 4.5A1.5 1.5 0 0 1 4.5 8.5h11a1.5 1.5 0 0 1 0 3h-11A1.5 1.5 0 0 1 3 10Zm1.5 3A1.5 1.5 0 0 0 3 14.5 1.5 1.5 0 0 0 4.5 16h11a1.5 1.5 0 0 0 0-3h-11Z" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
+      <path d="M5.3 4.3a1 1 0 0 1 1.4 0L10 7.6l3.3-3.3a1 1 0 1 1 1.4 1.4L11.4 9l3.3 3.3a1 1 0 0 1-1.4 1.4L10 10.4l-3.3 3.3a1 1 0 0 1-1.4-1.4L8.6 9 5.3 5.7a1 1 0 0 1 0-1.4Z" />
     </svg>
   );
 }
@@ -50,6 +58,9 @@ export default function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [desktop, setDesktop] = useState<boolean | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const drawerToggleRef = useRef<HTMLButtonElement>(null);
+  const drawerWasOpen = useRef(false);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
@@ -79,6 +90,22 @@ export default function AppShell({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // A phone drawer covers the header button that opened it, so focus has to
+  // move inside the drawer and come back to that button when it closes. Below
+  // `lg` only: on a desktop the sidebar is part of the layout, not an overlay.
+  useEffect(() => {
+    if (desktop === null) return;
+    const wasOpen = drawerWasOpen.current;
+    const isOpen = desktop === false && drawerOpen;
+    drawerWasOpen.current = isOpen;
+    if (isOpen) {
+      // Skip a disabled "New deck" while a generation is in flight.
+      drawerRef.current?.querySelector<HTMLElement>("button:not([disabled])")?.focus();
+    } else if (wasOpen && !drawerOpen) {
+      drawerToggleRef.current?.focus();
+    }
+  }, [drawerOpen, desktop]);
 
   const handleNewDeck = useCallback(() => {
     setDrawerOpen(false);
@@ -121,6 +148,9 @@ export default function AppShell({
   // out of both. `desktop` is `null` until the media query resolves so the first
   // client render matches the server's.
   const drawerHidden = desktop === false && !drawerOpen;
+  // While the drawer is open it behaves like a modal: the page behind it must
+  // not be reachable by keyboard or a screen reader.
+  const pageBehindInert = desktop === false && drawerOpen;
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">
@@ -143,15 +173,29 @@ export default function AppShell({
 
       <aside
         id="app-sidebar"
+        ref={drawerRef}
         inert={drawerHidden}
         aria-hidden={drawerHidden}
+        aria-label="Workspace navigation"
         className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r border-edge bg-surface px-4 py-5 shadow-raised transition-transform duration-200 ease-out motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 lg:shadow-none ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         } ${collapsed ? "lg:hidden" : ""}`}
       >
-        <div className="px-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">Edezee</p>
-          <p className="mt-1 text-lg font-bold tracking-tight text-fg">Workspace</p>
+        <div className="flex items-start justify-between gap-2 px-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent">Edezee</p>
+            <p className="mt-1 text-lg font-bold tracking-tight text-fg">Workspace</p>
+          </div>
+          {/* The header toggle sits behind an open drawer, so the drawer needs
+              its own visible way out. */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close sidebar"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-fg-muted transition hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 lg:hidden"
+          >
+            <CloseIcon />
+          </button>
         </div>
 
         <nav aria-label="Workspace" className="mt-6">
@@ -171,10 +215,15 @@ export default function AppShell({
         </p>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        inert={pageBehindInert}
+        aria-hidden={pageBehindInert}
+        className="flex min-w-0 flex-1 flex-col"
+      >
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-edge bg-canvas px-4 py-3 lg:px-6">
           <button
             type="button"
+            ref={drawerToggleRef}
             onClick={() => setDrawerOpen((value) => !value)}
             aria-expanded={drawerOpen}
             aria-controls="app-sidebar"
