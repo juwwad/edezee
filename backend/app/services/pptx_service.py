@@ -25,6 +25,12 @@ _MUTED = RGBColor(0x64, 0x74, 0x8B)
 _ACCENT = RGBColor(0x25, 0x63, 0xEB)
 _WARN = RGBColor(0xB4, 0x53, 0x09)
 
+# XML 1.0 cannot carry these, so python-pptx writes each one back as a literal
+# escape: a NUL from a broken PDF paste shipped "Photo_x0000_synthesis" as a
+# slide title and in every bullet. Tab, newline and carriage return are legal
+# XML and are left alone.
+_XML_ILLEGAL = dict.fromkeys([*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20)])
+
 _SLIDE_WIDTH = Inches(13.333)
 _SLIDE_HEIGHT = Inches(7.5)
 _MAX_BULLETS = 5
@@ -70,10 +76,15 @@ def _style_run(run, *, size: float, bold: bool = False, color: RGBColor = _INK) 
     run.font.color.rgb = color
 
 
+def _visible(text: str) -> str:
+    """Drop characters XML cannot carry so no slide shows an escape artefact."""
+    return text.translate(_XML_ILLEGAL)
+
+
 def _write(paragraph, text: str, *, size: float, bold: bool = False, color: RGBColor = _INK) -> None:
     """Replace a paragraph's text with a single consistently styled run."""
     run = paragraph.add_run()
-    run.text = text
+    run.text = _visible(text)
     _style_run(run, size=size, bold=bold, color=color)
 
 
@@ -129,7 +140,7 @@ def _add_content_slide(presentation: Presentation, slide: Slide) -> None:
 
     if slide.speaker_notes:
         notes_frame = pptx_slide.notes_slide.notes_text_frame
-        notes_frame.text = slide.speaker_notes
+        notes_frame.text = _visible(slide.speaker_notes)
 
 
 def _fit_body_size(bullets: list[str]) -> float:
