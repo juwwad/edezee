@@ -1,6 +1,7 @@
 "use client";
 
 import type { Diagnostics, Grounding, Slide } from "@/lib/api";
+import { countLabel } from "@/lib/text";
 
 interface ResultPanelProps {
   slides: Slide[];
@@ -47,7 +48,7 @@ export default function ResultPanel({
               Your presentation is ready
             </h2>
             <p className="mt-1 text-sm text-fg-subtle">
-              {diagnostics.slides_generated} slides ·{" "}
+              {countLabel(diagnostics.slides_generated, "slide")} ·{" "}
               {(diagnostics.total_latency_ms / 1000).toFixed(1)}s ·{" "}
               {diagnostics.research_used ? "web research on" : "model knowledge only"}
             </p>
@@ -63,8 +64,8 @@ export default function ResultPanel({
 
         {reviewCount > 0 && (
           <output className="mt-4 block rounded-control bg-danger-surface px-4 py-3 text-sm text-danger">
-            {reviewCount} slide{reviewCount === 1 ? "" : "s"} could not be generated and need
-            review before you teach:{" "}
+            {countLabel(reviewCount, "slide")} could not be generated and{" "}
+            {reviewCount === 1 ? "needs" : "need"} review before you teach:{" "}
             <span className="font-medium">{diagnostics.failed_topics.join(", ")}</span>
           </output>
         )}
